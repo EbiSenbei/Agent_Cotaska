@@ -9611,6 +9611,50 @@ tasks:
       - v0.5.3
     due_date: null
     updated_at: '2026-11-19T09:53:13.291Z'
+  - id: T-0866
+    title: CHG-160 ピックアップ機能を追加する
+    list: 仕様変更
+    status: done
+    priority: normal
+    sort_order: 866
+    tags:
+      - CHG-160
+      - ピックアップ
+    due_date: '2026-11-29'
+    updated_at: '2026-11-29T06:32:51.495Z'
+  - id: T-0867
+    title: CHG-160-01 設計：ピックアップ機能の画面・操作・保存ルールを整理する
+    list: 仕様変更
+    status: done
+    priority: normal
+    sort_order: 867
+    tags:
+      - CHG-160
+      - ピックアップ
+    due_date: '2026-11-20'
+    updated_at: '2026-11-20T12:05:31.213Z'
+  - id: T-0868
+    title: CHG-160-02 実装・検証：ピックアップの選択表示と作業順の並び替えに対応する
+    list: 仕様変更
+    status: done
+    priority: normal
+    sort_order: 868
+    tags:
+      - CHG-160
+      - ピックアップ
+    due_date: '2026-11-27'
+    updated_at: '2026-11-29T06:28:33.715Z'
+  - id: T-0869
+    title: CHG-160-03 ユーザー確認：ピックアップで優先するタスクと作業順を管理できることを確認する
+    list: 仕様変更
+    status: done
+    priority: normal
+    sort_order: 869
+    tags:
+      - CHG-160
+      - ピックアップ
+    due_date: '2026-11-29'
+    updated_at: '2026-11-29T06:32:51.495Z'
   - id: T-0870
     title: Cotaska 0.5.3のリリースノート・再ビルド・GitHub公開
     list: 開発管理
@@ -10457,6 +10501,10 @@ task_file_roots:
   - T-0863
   - T-0864
   - T-0865
+  - T-0866
+  - T-0867
+  - T-0868
+  - T-0869
   - T-0870
 next_task_id: 871
-last_updated: '2026-11-19T11:05:23.232Z'
+last_updated: '2026-11-29T06:32:52.031Z'

@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef, useMemo } from "react";
 import DueDatePopover from "./DueDatePopover";
+import PickupMark from "./PickupMark";
 import TaskAttachments from './TaskAttachments';
 import DocumentPreview, { documentAttachmentName } from './DocumentPreview';
 import { createTaskDraftSaver } from "../lib/taskDraftSaver";
@@ -79,6 +80,7 @@ function DetailPane({
   onStartAiChat,
   expanded = false,
   onToggleExpanded,
+  pickup,
 }) {
   if (!task) {
     return (
@@ -105,6 +107,7 @@ function DetailPane({
       onStartAiChat={onStartAiChat}
       expanded={expanded}
       onToggleExpanded={onToggleExpanded}
+      pickup={pickup}
     />
   );
 }
@@ -124,6 +127,7 @@ function DetailPaneBody({
   onStartAiChat,
   expanded = false,
   onToggleExpanded,
+  pickup,
 }) {
   const isInvalid = Boolean(task.is_invalid);
   const hierarchyWarning = !isInvalid ? String(task.hierarchyWarning || "") : "";
@@ -1025,6 +1029,17 @@ function DetailPaneBody({
               ))}
               {taskTags.length === 0 && <span className="tag-empty">タグを追加してください</span>}
             </div>
+            {pickup && !isInvalid && Number(task.delete_flag) !== 1 && (
+              <div className="meta-row pickup-detail-actions">
+                {pickup.pickedIds.has(task.id) && <span className="pickup-status"><PickupMark decorative />ピックアップ済み</span>}
+                {(task.status !== "done" || pickup.pickedIds.has(task.id)) && pickup.ready && (
+                  <button type="button" className="meta-tag-add-btn" onClick={() => pickup.setPicked(task, !pickup.pickedIds.has(task.id))}>
+                    {pickup.pickedIds.has(task.id) ? "ピックアップを解除" : "ピックアップに追加"}
+                  </button>
+                )}
+                {pickup.error && <span className="pickup-error" role="alert">{pickup.error} <button type="button" onClick={pickup.retry}>再読込</button></span>}
+              </div>
+            )}
           </>
         )}
       </div>

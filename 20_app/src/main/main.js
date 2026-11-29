@@ -34,12 +34,25 @@ const { createBackupService } = require("./backupService");
 const packageInfo = require("../../package.json");
 const projectService = require("./projectService");
 const projectContext = require("./projectContext");
+const { createPickupService } = require("./pickupService");
 const { formatWindowTitle } = require("./windowTitle");
 const { waitForRendererFirstLoad, watchRendererFirstLoad } = require("./rendererStartup");
 const { autoUpdater } = require("electron-updater");
 
 let mainWindow = null;
 const detailWindows = new Map();
+
+function notifyProjectWindows(channel, payload) {
+  for (const win of [mainWindow, ...detailWindows.values()]) {
+    if (win && !win.isDestroyed() && !win.webContents.isDestroyed()) win.webContents.send(channel, payload);
+  }
+}
+
+const pickupService = createPickupService({
+  getProject: projectContext.getCurrent,
+  findTask: taskService.getPickupTaskById,
+  onChanged: (state) => notifyProjectWindows("pickup:changed", state),
+});
 let hasShownCloudSyncWarning = false;
 let hasShownLaunchFailedGuidance = false;
 let startupProgress = {
@@ -1301,6 +1314,17 @@ async function activateProject(rootDir, create = false, name = "") {
 }
 
 ipcMain.handle("projects:getCurrent", () => projectService.getCurrent());
+for (const method of ["getState", "setPicked", "reorder"]) {
+  ipcMain.handle(`pickup:${method}`, async (_event, request) => {
+    try {
+      await servicesReady;
+      if (projectOperations.isTransitioning()) throw new Error("プロジェクトの切替または復元が進行中です。");
+      return { ok: true, ...pickupService[method](request) };
+    } catch (error) {
+      return { ok: false, error: error.message };
+    }
+  });
+}
 ipcMain.handle("projects:listRecent", () => projectService.listRecent());
 ipcMain.handle("projects:chooseAndOpen", async () => {
   const result = await dialog.showOpenDialog({ title: "Cotaskaプロジェクトを開く", properties: ["openDirectory"] });
@@ -1476,6 +1500,7 @@ ipcMain.handle("backup:chooseRestoreDirectory", async () => {
 
 ipcMain.handle("backup:create", async (_e, targetDir) => {
   try {
+    if (projectOperations.isTransitioning()) throw new Error("プロジェクトの切替または復元が進行中です。");
     return backupService.createBackup(targetDir);
   } catch (err) {
     logger.error("backup:create failed", err);
@@ -1484,11 +1509,19 @@ ipcMain.handle("backup:create", async (_e, targetDir) => {
 });
 
 ipcMain.handle("backup:restore", async (_e, sourceDir) => {
+  let release;
+  const previousSession = projectContext.getCurrentOrNull()?.projectSessionId;
   try {
+    release = projectOperations.beginTransition();
+    await flushProjectDrafts();
     return await backupService.restoreBackup(sourceDir);
   } catch (err) {
     logger.error("backup:restore failed", err);
     return { ok: false, error: err.message || "バックアップ復元に失敗しました。" };
+  } finally {
+    release?.();
+    const current = projectService.getCurrent();
+    if (current && current.projectSessionId !== previousSession) notifyProjectWindows("project:changed", current);
   }
 });
 
@@ -2389,6 +2422,7 @@ ipcMain.handle("tasks:deleteTask", async (_e, id) => {
   logger.debug("IPC: tasks:deleteTask", { id });
   try {
     const result = taskService.deleteTask(id);
+    reconcilePickupAfterArchive();
     logger.info("task deleted", { id });
     return result;
   } catch (err) {
@@ -2402,13 +2436,25 @@ ipcMain.handle("tasks:deleteTasks", async (_e, ids) => {
   logger.debug("IPC: tasks:deleteTasks", { count: Array.isArray(ids) ? ids.length : 0 });
   try {
     const result = taskService.deleteTasks(ids);
+    reconcilePickupAfterArchive();
     logger.info("tasks deleted", { count: result.count });
     return result;
   } catch (err) {
     logger.error("tasks:deleteTasks failed", err);
+    reconcilePickupAfterArchive();
     return { ok: false, error: err.message };
   }
 });
+
+function reconcilePickupAfterArchive() {
+  try {
+    const { projectSessionId } = projectContext.getCurrent();
+    const { warning } = pickupService.getState({ projectSessionId });
+    if (warning) notifyProjectWindows("pickup:changed", { projectSessionId, warning });
+  } catch (error) {
+    logger.warn("pickup archive cleanup failed", error);
+  }
+}
 
 ipcMain.handle("tasks:duplicateTask", async (_e, id) => {
   await servicesReady;

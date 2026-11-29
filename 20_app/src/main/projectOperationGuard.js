@@ -4,6 +4,7 @@ function createProjectOperationGuard() {
   let changing = false;
   let runs = 0;
   return {
+    isTransitioning: () => changing,
     beginRun() {
       if (changing) throw new Error('プロジェクトを切り替えています。完了後に送信してください。');
       runs += 1;

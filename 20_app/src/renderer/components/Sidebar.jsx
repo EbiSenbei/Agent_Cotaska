@@ -1,9 +1,11 @@
 import React from "react";
+import PickupMark from "./PickupMark";
 
 function Sidebar({ activeIcon, onIconClick, updateAlert }) {
   const primaryIcons = [
     { title: "リスト", emoji: "📋" },
     { title: "検索", emoji: "🔍" },
+    { title: "ピックアップ", emoji: <PickupMark decorative />, className: "sb-icon--pickup" },
     { title: "AI", emoji: "AI", className: "sb-icon--ai" },
   ];
   const hasUpdate = Boolean(updateAlert?.hasUpdate);
@@ -31,8 +33,10 @@ function Sidebar({ activeIcon, onIconClick, updateAlert }) {
           type="button"
           key={title}
           className={`sb-icon${className ? ` ${className}` : ""}${activeIcon === title ? " active" : ""}`}
-          title={title}
+          title={title === "ピックアップ" ? undefined : title}
+          data-tooltip={title === "ピックアップ" ? title : undefined}
           aria-label={title}
+          aria-current={activeIcon === title ? "page" : undefined}
           onClick={() => onIconClick?.(title)}
         >
           {emoji}

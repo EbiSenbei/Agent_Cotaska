@@ -1,4 +1,5 @@
 const path = require("path");
+const { randomUUID } = require("node:crypto");
 
 let currentProject = null;
 
@@ -14,6 +15,8 @@ function buildProject(rootDir, manifest) {
     rootDir: root,
     projectFile: path.join(root, "project.yaml"),
     settingsFile: path.join(root, "settings.yaml"),
+    pickupFile: path.join(root, "pickup.yaml"),
+    projectSessionId: randomUUID(),
     tasksDir: path.join(root, "tasks"),
     indexFile: path.join(root, "tasks", "_index.yaml"),
     archiveDir: path.join(root, "archive"),
@@ -31,6 +34,9 @@ function setCurrent(rootDir, manifest) {
 }
 
 function clear() { currentProject = null; }
+function renewSession() {
+  if (currentProject) currentProject = Object.freeze({ ...currentProject, projectSessionId: randomUUID() });
+}
 function hasCurrent() { return Boolean(currentProject); }
 function getCurrent() {
   if (!currentProject) throw new Error("プロジェクトが選択されていません。");
@@ -38,4 +44,4 @@ function getCurrent() {
 }
 function getCurrentOrNull() { return currentProject; }
 
-module.exports = { setCurrent, clear, hasCurrent, getCurrent, getCurrentOrNull, normalizeProjectRoot };
+module.exports = { setCurrent, clear, renewSession, hasCurrent, getCurrent, getCurrentOrNull, normalizeProjectRoot };

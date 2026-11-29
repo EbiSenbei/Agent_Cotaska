@@ -43,7 +43,7 @@ function writeRecent(data) {
   fs.writeFileSync(recentPath(), YAML.dump(data, { lineWidth: -1 }), "utf8");
 }
 function publicProject(project, exists = true) {
-  return { projectId: project.projectId, name: project.name, path: project.rootDir || project.path, exists };
+  return { projectId: project.projectId, projectSessionId: project.projectSessionId, name: project.name, path: project.rootDir || project.path, exists };
 }
 function remember(project) {
   const data = readRecent();

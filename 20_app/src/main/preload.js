@@ -150,6 +150,16 @@ contextBridge.exposeInMainWorld("cotaskaAPI", {
       return () => ipcRenderer.removeListener('attachments:changed', listener);
     },
   },
+  pickup: {
+    getState: (request) => ipcRenderer.invoke("pickup:getState", request),
+    setPicked: (request) => ipcRenderer.invoke("pickup:setPicked", request),
+    reorder: (request) => ipcRenderer.invoke("pickup:reorder", request),
+    onChanged: (callback) => {
+      const listener = (_event, state) => callback(state);
+      ipcRenderer.on("pickup:changed", listener);
+      return () => ipcRenderer.removeListener("pickup:changed", listener);
+    },
+  },
   tasks: {
     onFlushDrafts: (callback) => {
       const listener = async (_event, token) => {

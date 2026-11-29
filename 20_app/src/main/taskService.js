@@ -653,6 +653,11 @@ function getTaskById(id) {
   return task ? sanitizeTaskForRenderer(task) : null;
 }
 
+function getPickupTaskById(id) {
+  const task = taskCache[id] || (Object.hasOwn(unloadedTaskSummaries, id) ? loadTaskById(id) : null);
+  return task?.id === id ? sanitizeTaskForRenderer(task) : null;
+}
+
 /**
  * リスト別タスク取得
  */
@@ -1293,6 +1298,7 @@ module.exports = {
   getCompletedTaskPage,
   getTrashedTasks,
   getTaskById,
+  getPickupTaskById,
   getTasksByList,
   getTasksByParent,
   searchTasks,

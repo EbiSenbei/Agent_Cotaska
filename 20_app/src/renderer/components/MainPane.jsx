@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import DueDatePopover from "./DueDatePopover";
+import PickupMark from "./PickupMark";
 import { buildTaskTree } from "../lib/taskTree";
 import { useExitPresence } from "../hooks/useExitPresence";
 
@@ -145,6 +146,12 @@ function MainPane({
   lists,
   tags = [],
   onSetTaskTags,
+  pickup,
+  isPickupMode = false,
+  showPickupCompleted,
+  onShowPickupCompleted,
+  onMovePickupTask,
+  onBrowseTasks,
 }) {
   const inputRef    = useRef(null);
   const inlineInputRef = useRef(null);
@@ -153,6 +160,7 @@ function MainPane({
   const taskListRef = useRef(null);
   const searchTimer = useRef(null);
   const dragHandleTaskIdRef = useRef(null);
+  const pickupDragAction = useRef(null);
   const [localSearch, setLocalSearch] = useState("");
   const [contextMenu, setContextMenu] = useState(null);
   const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
@@ -174,7 +182,11 @@ function MainPane({
   const [isQuickAdding, setIsQuickAdding] = useState(false);
   const [taskListScrollTop, setTaskListScrollTop] = useState(0);
   const [taskListViewportHeight, setTaskListViewportHeight] = useState(0);
-  const dragEnabled = Boolean(onReorderTask) && !isTrashed && !isCompleted && !isSearchMode;
+  const dragEnabled = isPickupMode ? pickup.ready && tasks.length > 1 : Boolean(onReorderTask) && !isTrashed && !isCompleted && !isSearchMode;
+  const standardMenu = !isPickupMode && !isSearchMode && !isCompleted && !isTrashed;
+  const canSetPicked = (task) => pickup?.ready && !isTrashed && !task.is_invalid &&
+    (task.status !== "done" || pickup.pickedIds.has(task.id));
+  const menuIndex = isPickupMode && contextMenu ? tasks.findIndex(task => task.id === contextMenu.task.id) : -1;
   const listNames = useMemo(
     () => Array.from(new Set((lists || []).map(normalizeListName).filter(Boolean))),
     [lists]
@@ -369,10 +381,21 @@ function MainPane({
   useEffect(() => {
     if (!contextMenu) return;
     const close = () => setContextMenu(null);
+    const closeOnEscape = (event) => {
+      if (event.key !== "Escape") return;
+      close();
+      contextMenu.trigger?.focus();
+    };
     setContextMenuPos({ top: contextMenu.y, left: contextMenu.x });
     window.addEventListener("mousedown", close);
-    return () => window.removeEventListener("mousedown", close);
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      window.removeEventListener("mousedown", close);
+      window.removeEventListener("keydown", closeOnEscape);
+    };
   }, [contextMenu]);
+
+  useEffect(() => { setContextMenu(null); }, [viewTitle]);
 
   useEffect(() => {
     if (!contextMenu || !contextMenuRef.current) return;
@@ -459,12 +482,14 @@ function MainPane({
     setDropTarget(null);
     setHoveredSectionKey(null);
     dragHandleTaskIdRef.current = null;
+    pickupDragAction.current = null;
   };
 
   const getRowDropModeByPoint = (clientY, targetTask, draggedTaskId = draggingTaskId, rowElement = null) => {
     const rect = rowElement?.getBoundingClientRect?.() || { top: 0, height: 0 };
     const y = clientY - rect.top;
     const ratio = rect.height > 0 ? y / rect.height : 0;
+    if (isPickupMode) return ratio < 0.5 ? "before" : "after";
     if (ratio >= 0.3 && ratio <= 0.7) {
       const allowed = canNestTask?.(draggedTaskId, targetTask.id) ?? true;
       return allowed ? "child" : "invalid-child";
@@ -477,7 +502,8 @@ function MainPane({
     const isInvalid = Boolean(task.is_invalid);
     const isSubtask = depth > 1;
     const isHierarchyWarning = Boolean(task.hierarchyWarning);
-    const canDragTask = dragEnabled && !task.hierarchyOverLimit && !task.hierarchyCycle && task.status !== "done" && !isInvalid;
+    const canDragTask = dragEnabled && (isPickupMode || (!task.hierarchyOverLimit && !task.hierarchyCycle)) && task.status !== "done" && !isInvalid;
+    const showPickupMark = !isTrashed && !isInvalid && pickup?.pickedIds.has(task.id);
     const rowClassName = [
       "task-row",
       selectedTaskId === task.id ? "selected" : "",
@@ -511,13 +537,14 @@ function MainPane({
           }
           e.dataTransfer.effectAllowed = "move";
           e.dataTransfer.setData("text/plain", String(task.id));
+          if (isPickupMode) pickupDragAction.current = onMovePickupTask;
           setDraggingTaskId(task.id);
         }}
         onDragEnd={() => {
           resetDragState();
         }}
         onDragOver={(e) => {
-          if (isInvalid || !dragEnabled || !draggingTaskId || draggingTaskId === task.id) return;
+          if (isInvalid || !dragEnabled || !draggingTaskId || draggingTaskId === task.id || (isPickupMode && !canDragTask)) return;
           e.preventDefault();
           e.stopPropagation();
           e.dataTransfer.dropEffect = "move";
@@ -529,13 +556,19 @@ function MainPane({
           if (dropTarget?.taskId === task.id) setDropTarget(null);
         }}
         onDrop={async (e) => {
-          if (isInvalid || !dragEnabled) return;
+          if (isInvalid || !dragEnabled || (isPickupMode && (!canDragTask || !pickupDragAction.current))) return;
           e.preventDefault();
           e.stopPropagation();
           const draggedTaskId = e.dataTransfer.getData("text/plain") || draggingTaskId;
           const mode = getRowDropModeByPoint(e.clientY, task, draggedTaskId, e.currentTarget);
           if (!draggedTaskId || draggedTaskId === task.id || mode === "invalid-child") {
             resetDragState();
+            return;
+          }
+          if (isPickupMode) {
+            const move = pickupDragAction.current;
+            resetDragState();
+            await move(draggedTaskId, task.id, mode);
             return;
           }
           await onReorderTask?.({
@@ -551,13 +584,13 @@ function MainPane({
           resetDragState();
         }}
         onContextMenu={(e) => {
-          if (!isInvalid && !isTrashed && !isCompleted && !isSearchMode) {
+          if ((!isInvalid && standardMenu) || canSetPicked(task)) {
             e.preventDefault();
             setContextMenu({ x: e.clientX, y: e.clientY, task });
           }
         }}
       >
-        {depth <= MAX_TASK_TREE_DEPTH && (
+        {!isPickupMode && depth <= MAX_TASK_TREE_DEPTH && (
           <button
             className={`expand-btn${childCount === 0 && !(inlineInput && inlineInput.parentId === task.id) ? " expand-btn--hidden" : ""}`}
             onClick={(e) => {
@@ -577,8 +610,8 @@ function MainPane({
             if (canDragTask) dragHandleTaskIdRef.current = task.id;
           }}
           onClick={(e) => e.stopPropagation()}
-          title="ドラッグして並び替え・親子変更"
-          aria-label="ドラッグして並び替え・親子変更"
+          title={canDragTask ? (isPickupMode ? "ドラッグで並べ替え" : "ドラッグして並び替え・親子変更") : undefined}
+          aria-hidden="true"
         >
           ⠇
         </span>
@@ -598,11 +631,31 @@ function MainPane({
         )}
         {isInvalid && <span className="task-warning-mark" title="タスクファイルの読み込みエラー">!</span>}
         {!isInvalid && isHierarchyWarning && <span className="task-warning-mark hierarchy" title={task.hierarchyWarning}>!</span>}
-        <span className="task-title">{task.title}</span>
+        {showPickupMark ? <PickupMark /> : pickup && !isTrashed && <span className="pickup-mark-slot" aria-hidden="true" />}
+        {isPickupMode ? (
+          <span className="pickup-task-label">
+            <span className="task-title" title={task.title}>{task.title}</span>
+            <span className="pickup-original-list" title={task.list || "リストなし"}>{task.list || "リストなし"}</span>
+          </span>
+        ) : <span className="task-title">{task.title}</span>}
         {!isTrashed && PRIORITY[task.priority] && (
           <span className={`priority-icon ${PRIORITY[task.priority].cls}`}>
             {PRIORITY[task.priority].label}
           </span>
+        )}
+        {isPickupMode && canSetPicked(task) && (
+          <button
+            type="button"
+            className="pickup-row-menu"
+            aria-label={`${task.title}の操作`}
+            aria-expanded={contextMenu?.task.id === task.id}
+            onClick={(event) => {
+              event.stopPropagation();
+              const trigger = event.currentTarget;
+              const rect = trigger.getBoundingClientRect();
+              setContextMenu({ x: rect.left, y: rect.bottom, task, trigger });
+            }}
+          >⋯</button>
         )}
         {!isTrashed && (
           <span
@@ -831,7 +884,7 @@ function MainPane({
   };
 
   return (
-    <div className="main-pane">
+    <div className={`main-pane${isPickupMode ? " main-pane--pickup" : ""}`}>
       {/* ヘッダー */}
       <div className="main-header">
         {isSearchMode ? (
@@ -880,6 +933,12 @@ function MainPane({
           <>
             <div className="view-title">{viewTitle}</div>
             <div className="header-actions">
+              {isPickupMode && (
+                <label className="pickup-completed-toggle">
+                  <input type="checkbox" checked={showPickupCompleted} onChange={event => onShowPickupCompleted(event.target.checked)} />
+                  完了済みを表示
+                </label>
+              )}
               {showListSort && (
                 <div className="list-sort">
                   <span className="list-sort-icon" title="並び替え">⇅</span>
@@ -946,7 +1005,7 @@ function MainPane({
                     </div>
                   )}
                 </div>
-              ) : <div className="h-icon" title="メニュー">⋯</div>}
+              ) : !isPickupMode && <div className="h-icon" title="メニュー">⋯</div>}
             </div>
           </>
         )}
@@ -1012,14 +1071,34 @@ function MainPane({
         className="task-list"
         onScroll={(e) => setTaskListScrollTop(e.currentTarget.scrollTop)}
       >
-        {sections ? (
+        {pickup?.error && !isTrashed && <p className="pickup-error" role="alert">{pickup.error} <button type="button" onClick={pickup.retry}>再読込</button></p>}
+        {isPickupMode ? (
+          <>
+            {pickup.ready && <>
+              <div className="pickup-list-heading"><span>作業順・{tasks.length}件</span>{tasks.length > 1 && <span>ドラッグで並べ替え</span>}</div>
+              {tasks.length > 0 ? tasks.map(task => renderTaskRow(task, true)) : (
+                <div className="pickup-empty">
+                  <strong>優先して取り組みたいタスクを追加してください</strong>
+                  <p>通常のタスク一覧や検索結果の右クリックメニュー、または詳細から追加できます。</p>
+                  <button type="button" className="task-load-more-btn" onClick={onBrowseTasks}>タスク一覧を開く</button>
+                </div>
+              )}
+              {showPickupCompleted && (
+                <>
+                  <div className="pickup-list-heading">完了済み・{completedSectionTasks.length}件</div>
+                  {completedSectionTasks.map(task => renderTaskRow(task, true))}
+                </>
+              )}
+            </>}
+          </>
+        ) : sections ? (
           <>
             {renderSections()}
             {progressSections && progressSections.length > 0 && renderProgressSections()}
           </>
         ) : (progressSections ? renderProgressSections() : renderFlatList())}
         {/* CHG-011: 完了セクション */}
-        {!isTrashed && !isCompleted && completedSectionTasks.length > 0 && (
+        {!isPickupMode && !isTrashed && !isCompleted && completedSectionTasks.length > 0 && (
           <>
             <div
               className="section-header section-header--completed"
@@ -1052,6 +1131,30 @@ function MainPane({
           onClick={(e) => e.stopPropagation()}
           onMouseDown={(e) => e.stopPropagation()}
         >
+          {canSetPicked(contextMenu.task) && (
+            <button
+              type="button"
+              autoFocus={Boolean(contextMenu.trigger)}
+              className="ctx-item ctx-item--pickup"
+              onClick={() => {
+                const { task } = contextMenu;
+                setContextMenu(null);
+                pickup.setPicked(task, !pickup.pickedIds.has(task.id));
+              }}
+            >
+              {pickup.pickedIds.has(contextMenu.task.id) ? "ピックアップを解除" : "ピックアップに追加"}
+              <PickupMark decorative />
+            </button>
+          )}
+          {menuIndex >= 0 && [-1, 1].filter(offset => tasks[menuIndex + offset]).map(offset => (
+            <button key={offset} type="button" className="ctx-item" onClick={() => {
+              const { task, trigger } = contextMenu;
+              setContextMenu(null);
+              trigger?.focus();
+              onMovePickupTask(task.id, tasks[menuIndex + offset].id, offset < 0 ? "before" : "after");
+            }}>{offset < 0 ? "一つ上へ" : "一つ下へ"}</button>
+          ))}
+          {standardMenu && <>
           {/* サブタスクの追加 */}
           <button
             className={`ctx-item${contextMenu.task.hierarchyOverLimit || (contextMenu.task.hierarchyDepth || 1) >= MAX_TASK_TREE_DEPTH ? " ctx-item--disabled" : ""}`}
@@ -1151,6 +1254,7 @@ function MainPane({
           >
             🗑️ ごみ箱に移動
           </button>
+          </>}
         </div>
       )}
       {pathCopyPresence.presentValue && (

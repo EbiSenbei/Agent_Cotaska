@@ -58,6 +58,7 @@ function mapFileTask(taskData) {
     title:     taskData.title,
     content:   taskData.content || "",
     status:    taskData.status,
+    delete_flag: Number(taskData.delete_flag) || 0,
     progressStatus,
     priority:  taskData.priority || "normal",
     parent:    taskData.parent ?? null,           // parent_idではなくparent

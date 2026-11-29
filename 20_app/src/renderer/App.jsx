@@ -13,6 +13,7 @@ import AiChatPane from "./components/AiChatPane";
 import OnboardingGuide from "./components/OnboardingGuide";
 import ProjectSelector from "./components/ProjectSelector";
 import { useExitPresence } from "./hooks/useExitPresence";
+import { usePickup } from "./hooks/usePickup";
 import {
   MAX_TASK_TREE_DEPTH,
   addDays,
@@ -63,6 +64,9 @@ function getOnHoldTasksForDateView(tasks, view, sortState) {
 
 function App() {
   const [project, setProject] = useState(undefined);
+  const pickup = usePickup(project);
+  const [showPickupCompleted, setShowPickupCompleted] = useState(false);
+  const pickupRowSelection = useRef(null);
   const [projectMenuOpen, setProjectMenuOpen] = useState(false);
   const [tasks,         setTasks]         = useState([]);
   const [selectedTask,  setSelectedTask]  = useState(null);
@@ -364,9 +368,13 @@ function App() {
 
   const projectReadGate = useRef(createLatestRequest());
   const currentProjectId = useRef(null);
+  const currentProjectSession = useRef(null);
   const openProjectView = useCallback(async (opened) => {
-    if (currentProjectId.current === opened.projectId) return;
+    if (currentProjectId.current === opened.projectId && currentProjectSession.current === opened.projectSessionId) return;
     currentProjectId.current = opened.projectId;
+    currentProjectSession.current = opened.projectSessionId;
+    pickupRowSelection.current = null;
+    setShowPickupCompleted(false);
     const isCurrent = projectReadGate.current.begin();
     taskReadGate.current.invalidate();
     taskSnapshot.current = null;
@@ -908,14 +916,37 @@ function App() {
   // T-004-05: サイドバーアイコンに応じてナビパネルの表示を制御
   const isSettingsMode = activeIcon === "設定";
   const isAiMode = activeIcon === "AI";
-  const navVisible = activeIcon === "リスト";
+  const isPickupMode = activeIcon === "ピックアップ";
+  const navVisible = activeIcon === "リスト" || isPickupMode;
+
+  useEffect(() => {
+    if (!isPickupMode || !pickup.ready || pickupRowSelection.current !== selectedTask?.id) return;
+    const visible = pickup.activeTasks.some(task => task.id === selectedTask.id) ||
+      (showPickupCompleted && pickup.completedTasks.some(task => task.id === selectedTask.id));
+    if (!visible) {
+      pickupRowSelection.current = null;
+      setSelectedTask(null);
+    }
+  }, [isPickupMode, pickup.ready, pickup.activeTasks, pickup.completedTasks, selectedTask, showPickupCompleted]);
+
+  const movePickupTask = (draggedTaskId, targetTaskId, mode) => {
+    const current = pickup.activeTasks.map(task => task.id);
+    if (draggedTaskId === targetTaskId || !current.includes(draggedTaskId) || !current.includes(targetTaskId)) return;
+    const ordered = current.filter(id => id !== draggedTaskId);
+    ordered.splice(ordered.indexOf(targetTaskId) + Number(mode === "after"), 0, draggedTaskId);
+    return pickup.reorder(ordered);
+  };
 
   const handleSidebarIconClick = useCallback((icon) => {
     setActiveIcon(icon);
-    if (icon === "リスト" || icon === "検索" || icon === "AI") {
+    if (icon === "リスト" || icon === "検索" || icon === "AI" || icon === "ピックアップ") {
       setDetailPaneExpanded(false);
     }
-  }, []);
+    if (icon === "ピックアップ" && activeIcon !== "ピックアップ") {
+      pickupRowSelection.current = null;
+      setSelectedTask(null);
+    }
+  }, [activeIcon]);
 
   const handleOpenTaskFromAi = useCallback((taskId) => {
     const task = tasks.find((item) => item.id === taskId);
@@ -1155,8 +1186,8 @@ function App() {
         <>
           <div style={{ width: navWidth, flexShrink: 0, overflow: "hidden", display: "flex", alignSelf: "stretch" }}>
             <NavPanel
-              activeNav={activeNav}
-              onNavClick={setActiveNav}
+              activeNav={isPickupMode ? "ピックアップ" : activeNav}
+              onNavClick={(nav) => { setActiveIcon("リスト"); setActiveNav(nav); }}
               allBadge={allCount}
               todayBadge={todayCount}
               tomorrowBadge={tomorrowCount}
@@ -1189,17 +1220,26 @@ function App() {
       )}
       {!detailPaneExpanded && (
         <MainPane
-          viewTitle={isSearchMode ? "検索" : (activeNav.startsWith(TAG_NAV_PREFIX) ? `タグ: #${activeNav.slice(TAG_NAV_PREFIX.length)}` : activeNav)}
-          tasks={visibleTasks}
-          sections={visibleSections}
-          progressSections={progressSections}
-          completedSectionTasks={completedSectionTasks}
+          viewTitle={isPickupMode ? "ピックアップ" : isSearchMode ? "検索" : (activeNav.startsWith(TAG_NAV_PREFIX) ? `タグ: #${activeNav.slice(TAG_NAV_PREFIX.length)}` : activeNav)}
+          tasks={isPickupMode ? pickup.activeTasks : visibleTasks}
+          sections={isPickupMode ? null : visibleSections}
+          progressSections={isPickupMode ? null : progressSections}
+          completedSectionTasks={isPickupMode ? pickup.completedTasks : completedSectionTasks}
+          pickup={pickup}
+          isPickupMode={isPickupMode}
+          showPickupCompleted={showPickupCompleted}
+          onShowPickupCompleted={setShowPickupCompleted}
+          onMovePickupTask={movePickupTask}
+          onBrowseTasks={() => { setActiveIcon("リスト"); setActiveNav("すべて"); }}
           selectedTaskId={selectedTask?.id}
-          onTaskClick={setSelectedTask}
+          onTaskClick={(task) => {
+            pickupRowSelection.current = isPickupMode ? task.id : null;
+            setSelectedTask(isPickupMode ? { ...tasks.find(item => item.id === task.id), ...task } : task);
+          }}
           onTaskDoubleClick={(task) => window.cotaskaAPI?.detailWindow?.open?.(task.id)}
-          onAddTask={!isSearchMode && activeNav !== "ゴミ箱" && activeNav !== "完了" ? handleAddTask : null}
+          onAddTask={!isPickupMode && !isSearchMode && activeNav !== "ゴミ箱" && activeNav !== "完了" ? handleAddTask : null}
           onAddSubtask={!isSearchMode && activeNav !== "ゴミ箱" && activeNav !== "完了" ? handleAddSubtask : null}
-          onToggleComplete={!isSearchMode && activeNav !== "ゴミ箱" ? handleToggleComplete : null}
+          onToggleComplete={isPickupMode || (!isSearchMode && activeNav !== "ゴミ箱") ? handleToggleComplete : null}
           onTrashTask={!isSearchMode && activeNav !== "ゴミ箱" && activeNav !== "完了" ? handleTrashTask : null}
           onRestoreTask={activeNav === "ゴミ箱" ? handleRestoreTask : null}
           onDeleteTask={activeNav === "ゴミ箱" ? handleDeleteTask : null}
@@ -1207,14 +1247,14 @@ function App() {
           onBulkDeleteTasks={activeNav === "ゴミ箱" ? handleBulkDeleteTasks : null}
           onDuplicateTask={!isSearchMode && activeNav !== "ゴミ箱" && activeNav !== "完了" ? handleDuplicateTask : null}
           onSetTaskList={!isSearchMode && activeNav !== "ゴミ箱" && activeNav !== "完了" ? handleSetTaskList : null}
-          onSetTaskDue={!isSearchMode && activeNav !== "ゴミ箱" ? handleSetTaskDue : null}
+          onSetTaskDue={isPickupMode || (!isSearchMode && activeNav !== "ゴミ箱") ? handleSetTaskDue : null}
           onReorderTask={!isSearchMode && activeNav !== "ゴミ箱" && activeNav !== "完了" && listSort.key === "order" ? handleReorderTask : null}
           canNestTask={canNestTask}
           onSetTaskTags={!isSearchMode && activeNav !== "ゴミ箱" ? handleSetTaskTags : null}
           lists={lists}
           tags={tags}
-          isTrashed={activeNav === "ゴミ箱"}
-          isCompleted={activeNav === "完了"}
+          isTrashed={!isPickupMode && activeNav === "ゴミ箱"}
+          isCompleted={!isPickupMode && activeNav === "完了"}
           completedHasMore={completedHasMore}
           completedSectionHasMore={activeNav === "すべて" && completedHasMore}
           onLoadMoreCompleted={handleLoadMoreCompleted}
@@ -1225,7 +1265,7 @@ function App() {
           onSearchSortChange={setSearchSort}
           listSort={listSort}
           onListSortChange={setListSort}
-          showListSort={!isSearchMode && activeNav !== "ゴミ箱" && activeNav !== "完了"}
+          showListSort={!isPickupMode && !isSearchMode && activeNav !== "ゴミ箱" && activeNav !== "完了"}
         />
       )}
       {!detailPaneExpanded && (
@@ -1256,7 +1296,8 @@ function App() {
             setSelectedTask(null);
             setDetailPaneExpanded(false);
           }}
-          onSelectTask={setSelectedTask}
+          onSelectTask={(task) => { pickupRowSelection.current = null; setSelectedTask(task); }}
+          pickup={pickup}
           onSaved={handleSaved}
           onToggleComplete={handleToggleComplete}
           onSetTaskDue={handleSetTaskDue}

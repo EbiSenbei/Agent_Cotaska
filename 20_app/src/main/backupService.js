@@ -3,6 +3,7 @@ const os = require("os");
 const path = require("path");
 const AdmZip = require("adm-zip");
 const projectContext = require("./projectContext");
+const { fileName: pickupFileName, readPickupFile, writePickupFile } = require("./pickupService");
 
 const BACKUP_FORMAT_VERSION = 1;
 
@@ -103,6 +104,7 @@ function createBackupService({
 
     addIfExists(project.projectFile, "project.yaml");
     addIfExists(project.settingsFile, "settings.yaml");
+    addIfExists(project.pickupFile, pickupFileName);
     addIfExists(project.tasksDir, "tasks");
     addIfExists(project.archiveDir, "archive");
     addIfExists(project.listsFile, "lists.yaml");
@@ -184,6 +186,14 @@ function createBackupService({
       return { ok: false, error: "復元元に data/tasks フォルダがありません。" };
     }
 
+    let pickupItems;
+    try {
+      pickupItems = readPickupFile(path.join(backupDataDir, pickupFileName));
+    } catch (error) {
+      if (source.cleanup) fs.rmSync(source.backupRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      return { ok: false, error: error.message };
+    }
+
     const project = projectContext.getCurrent();
     const dataDir = project.rootDir;
     const preRestoreBackup = createBackupZip(getDefaultBackupDir(), { prefix: "Cotaska-pre-restore" });
@@ -200,22 +210,47 @@ function createBackupService({
       fs.copyFileSync(from, to);
     };
 
-    await watcher.stopWatcher();
+    const swaps = [];
+    let stage;
+    let watcherStopped = false;
+    let keepStage = false;
     try {
-      replaceDirectoryContents(backupTasksDir, path.join(dataDir, "tasks"), true);
+      stage = fs.mkdtempSync(path.join(dataDir, ".restore-tasks-"));
+      for (const name of ["tasks", "archive"]) {
+        const from = path.join(backupDataDir, name);
+        if (!fs.existsSync(from)) continue;
+        if (!fs.lstatSync(from).isDirectory()) throw new Error(`復元元の ${name} が通常のフォルダではありません。`);
+        const incoming = path.join(stage, `incoming-${name}`);
+        copyDirectoryWithoutGeneratedFiles(from, incoming, name === "tasks");
+        swaps.push({ incoming, target: path.join(dataDir, name), previous: path.join(stage, `previous-${name}`) });
+      }
+
+      await watcher.stopWatcher();
+      watcherStopped = true;
+      // Keep the original task directories until pickup.yaml has been committed.
+      for (const swap of swaps) {
+        if (fs.existsSync(swap.target)) {
+          fs.renameSync(swap.target, swap.previous);
+          swap.savedPrevious = true;
+        }
+        fs.renameSync(swap.incoming, swap.target);
+        swap.published = true;
+      }
       restoreFile(path.join(backupDataDir, "lists.yaml"), path.join(dataDir, "lists.yaml"));
       restoreFile(path.join(backupDataDir, "settings.yaml"), path.join(dataDir, "settings.yaml"));
       restoreFile(path.join(backupDataDir, "ai.sqlite"), path.join(dataDir, "ai.sqlite"));
       if (fs.existsSync(path.join(backupDataDir, 'ai-chat', 'images'))) replaceDirectoryContents(path.join(backupDataDir, 'ai-chat', 'images'), path.join(dataDir, 'ai-chat', 'images'));
       restoreFile(path.join(backupDataDir, 'ai-chat', 'image-manifest.json'), path.join(dataDir, 'ai-chat', 'image-manifest.json'));
-      if (fs.existsSync(path.join(backupDataDir, "archive"))) replaceDirectoryContents(path.join(backupDataDir, "archive"), path.join(dataDir, "archive"));
-
       const rebuild = taskService.rebuildCache();
       if (!rebuild.success) {
-        return { ok: false, error: `復元後のタスク再読み込みに失敗しました: ${rebuild.error}` };
+        throw new Error(`復元後のタスク再読み込みに失敗しました: ${rebuild.error}`);
       }
       const indexService = require("./indexService");
       const indexResult = indexService.rebuildIndex(taskService.getCache(), taskService.getTaskFileRoots());
+      if (!indexResult.success) throw new Error(`復元後のタスク索引を更新できません: ${indexResult.error}`);
+      if (pickupItems !== null || fs.existsSync(project.pickupFile)) {
+        writePickupFile(project.pickupFile, pickupItems ?? []);
+      }
 
       return {
         ok: true,
@@ -224,8 +259,29 @@ function createBackupService({
         taskCount: rebuild.taskCount || 0,
         index: indexResult,
       };
+    } catch (error) {
+      const rollbackErrors = [];
+      for (const swap of swaps.reverse()) {
+        try {
+          if (swap.published) fs.renameSync(swap.target, swap.incoming);
+          if (swap.savedPrevious) fs.renameSync(swap.previous, swap.target);
+        } catch (rollbackError) {
+          keepStage = true;
+          rollbackErrors.push(rollbackError.message);
+        }
+      }
+      if (watcherStopped) {
+        const rebuild = taskService.rebuildCache();
+        if (!rebuild.success) rollbackErrors.push(rebuild.error);
+      }
+      const details = rollbackErrors.length ? ` タスクの復旧中にエラーが発生しました: ${rollbackErrors.join(" / ")}${keepStage ? `（作業フォルダ: ${stage}）` : ""}` : "";
+      return { ok: false, error: `${error.message}${details}（復元前バックアップ: ${preRestoreBackup.backupPath}）` };
     } finally {
-      await watcher.startWatcher(getMainWindow());
+      if (watcherStopped) {
+        projectContext.renewSession();
+        await watcher.startWatcher(getMainWindow());
+      }
+      if (stage && !keepStage) fs.rmSync(stage, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
       if (source.cleanup) {
         fs.rmSync(source.backupRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
       }
