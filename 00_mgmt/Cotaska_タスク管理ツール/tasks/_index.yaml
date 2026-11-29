@@ -9671,14 +9671,14 @@ tasks:
   - id: T-0871
     title: Cotaska 0.5.4のリリースノート・インストーラー作成・GitHub公開
     list: 開発管理
-    status: todo
+    status: done
     priority: normal
     sort_order: 871
     tags:
       - CHG-160
       - v0.5.4
-    due_date: null
-    updated_at: '2026-11-29T11:42:55.831Z'
+    due_date: '2026-11-29'
+    updated_at: '2026-11-29T11:45:53.702Z'
 task_file_roots:
   - .
   - T-0001
@@ -10519,4 +10519,4 @@ task_file_roots:
   - T-0870
   - T-0871
 next_task_id: 872
-last_updated: '2026-11-29T11:42:56.647Z'
+last_updated: '2026-11-29T11:45:54.332Z'
