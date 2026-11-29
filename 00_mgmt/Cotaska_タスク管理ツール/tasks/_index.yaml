@@ -55,7 +55,7 @@ tasks:
       - 知名度向上
       - 配布
     due_date: null
-    updated_at: "2026-10-29T06:51:11.011Z"
+    updated_at: '2026-10-29T06:51:11.011Z'
   - id: T-0296
     title: Cotaska認知向上：noteとSNSの発信計画を作る
     list: 販売戦略
@@ -103,7 +103,7 @@ tasks:
       - 知名度向上
       - 初回公開
     due_date: null
-    updated_at: "2026-10-29T06:51:11.011Z"
+    updated_at: '2026-10-29T06:51:11.011Z'
   - id: T-0559
     title: Cotaskaサイト見直し
     list: null
@@ -9191,7 +9191,7 @@ tasks:
       - 知名度向上
       - 初回公開
     due_date: null
-    updated_at: "2026-10-29T07:16:16.111Z"
+    updated_at: '2026-10-29T07:16:16.111Z'
   - id: T-0820
     title: Cotaskaを発信するSNSと運用プロフィールを決める
     list: 販売戦略
@@ -9203,7 +9203,7 @@ tasks:
       - 知名度向上
       - 初回公開
     due_date: null
-    updated_at: "2026-10-29T07:16:16.111Z"
+    updated_at: '2026-10-29T07:16:16.111Z'
   - id: T-0821
     title: SNSでCotaskaの紹介動画と初回5投稿を公開する
     list: 販売戦略
@@ -9215,7 +9215,7 @@ tasks:
       - 知名度向上
       - 初回公開
     due_date: null
-    updated_at: "2026-10-29T07:16:16.111Z"
+    updated_at: '2026-10-29T07:16:16.111Z'
   - id: T-0822
     title: note・SNS公開後48時間以内の導線と反応を確認する
     list: 販売戦略
@@ -9521,48 +9521,48 @@ tasks:
   - id: T-0858
     title: BUG-20261119-01 調査・設計：起動時白画面の原因と初期化順序を整理する
     list: 開発管理
-    status: todo
+    status: done
     priority: high
     sort_order: 858
     tags:
       - BUG-20261119-01
       - 起動
-    due_date: null
-    updated_at: '2026-11-19T09:48:00.667Z'
+    due_date: '2026-11-27'
+    updated_at: '2026-11-27T07:35:12.381Z'
   - id: T-0859
     title: BUG-20261119-01 実装・検証：初回画面読み込み待機と有限回再試行を実装する
     list: 開発管理
-    status: todo
+    status: done
     priority: high
     sort_order: 859
     tags:
       - BUG-20261119-01
       - 起動
-    due_date: null
-    updated_at: '2026-11-19T09:48:00.667Z'
+    due_date: '2026-11-27'
+    updated_at: '2026-11-27T07:35:12.381Z'
   - id: T-0860
     title: BUG-20261119-01 ユーザー確認：冷えた状態での起動と主要機能を確認する
     list: 開発管理
-    status: todo
+    status: done
     priority: high
     sort_order: 860
     tags:
       - BUG-20261119-01
       - 起動
-    due_date: null
-    updated_at: '2026-11-19T09:48:00.667Z'
+    due_date: '2026-11-27'
+    updated_at: '2026-11-27T07:35:12.381Z'
   - id: T-0861
     title: CHG-159 Codex新モデル対応とCotaska 0.5.3への一式更新
     list: 開発管理
-    status: todo
+    status: done
     priority: high
     sort_order: 861
     tags:
       - CHG-159
       - 依存関係
       - v0.5.3
-    due_date: null
-    updated_at: '2026-11-19T11:05:22.747Z'
+    due_date: '2026-11-20'
+    updated_at: '2026-11-20T06:55:54.033Z'
   - id: T-0862
     title: CHG-159-01 新モデル・依存更新の設計と配布条件を更新する
     list: 開発管理
@@ -9602,15 +9602,15 @@ tasks:
   - id: T-0865
     title: CHG-159-04 Cotaska 0.5.3の新モデルを利用者が確認する
     list: 開発管理
-    status: todo
+    status: done
     priority: high
     sort_order: 865
     tags:
       - CHG-159
       - 依存関係
       - v0.5.3
-    due_date: null
-    updated_at: '2026-11-19T09:53:13.291Z'
+    due_date: '2026-11-20'
+    updated_at: '2026-11-20T06:55:54.033Z'
   - id: T-0866
     title: CHG-160 ピックアップ機能を追加する
     list: 仕様変更
