@@ -9734,6 +9734,19 @@ tasks:
       - タスク詳細
     due_date: null
     updated_at: '2026-12-02T12:44:08.487Z'
+  - id: T-0878
+    title: Cotaska v0.5.5の版数更新・配布物生成・GitHub公開
+    list: 開発管理
+    status: done
+    priority: normal
+    sort_order: 878
+    tags:
+      - リリース
+      - v0.5.5
+      - CHG-161
+      - BUG-20261202-01
+    due_date: '2026-12-02'
+    updated_at: '2026-12-02T13:51:05.063Z'
 task_file_roots:
   - .
   - T-0001
@@ -10578,5 +10591,6 @@ task_file_roots:
   - T-0875
   - T-0876
   - T-0877
-next_task_id: 878
-last_updated: '2026-12-02T12:44:09.037Z'
+  - T-0878
+next_task_id: 879
+last_updated: '2026-12-02T13:51:31.534Z'
