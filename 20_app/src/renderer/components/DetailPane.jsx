@@ -141,6 +141,8 @@ function DetailPaneBody({
   );
   const [titleText, setTitleText] = useState(task.title || "");
   const [contentText, setContentText] = useState(task.content || "");
+  const committedContent = useRef(contentText);
+  const contentComposition = useRef(null);
   const [listName, setListName] = useState(task.list ?? "");
   const [taskTags, setTaskTags] = useState(task.tags || []);
   const [newTagName, setNewTagName] = useState("");
@@ -553,7 +555,12 @@ function DetailPaneBody({
   }, [draftSaver]);
   useEffect(() => {
     setTitleText(draftSaver.value("title", task.title || ""));
-    setContentText(draftSaver.value("content", task.content || ""));
+    if (contentComposition.current) {
+      contentComposition.current.refreshPending = true;
+    } else {
+      committedContent.current = draftSaver.value("content", task.content || "");
+      setContentText(committedContent.current);
+    }
     setPriority(draftSaver.value("priority", task.priority || "normal"));
     const nextStatus = draftSaver.value("status", task.status);
     setStatus(nextStatus); setCompleted(nextStatus === "done");
@@ -567,6 +574,31 @@ function DetailPaneBody({
     try { await draftSaver.save(patch); } catch { /* Retry remains available in the pane. */ }
   };
   const debouncedSave = (patch) => { if (!isInvalid) draftSaver.stage(patch); };
+
+  const commitContent = (value) => {
+    setContentText(value);
+    if (committedContent.current === value) return;
+    committedContent.current = value;
+    debouncedSave({ content: value });
+  };
+  const cancelContentComposition = (composition) => {
+    contentComposition.current = null;
+    if (composition.refreshPending) {
+      committedContent.current = draftSaver.value("content", task.content || "");
+    }
+    setContentText(committedContent.current);
+  };
+  const handleContentCompositionEnd = (event) => {
+    const composition = contentComposition.current;
+    if (!composition) return;
+    const value = event.currentTarget.value;
+    if (isInvalid || composition.initialValue === value) {
+      cancelContentComposition(composition);
+      return;
+    }
+    contentComposition.current = null;
+    commitContent(value);
+  };
 
   const handlePriorityChange = async (e) => {
     if (isInvalid) return;
@@ -833,7 +865,10 @@ function DetailPaneBody({
           <button
             type="button"
             className="icon-action-btn"
-            onClick={() => setPreviewMode((prev) => !prev)}
+            onClick={() => {
+              if (contentComposition.current) cancelContentComposition(contentComposition.current);
+              setPreviewMode((prev) => !prev);
+            }}
             title={previewMode ? "編集モードへ切替" : "プレビュー表示へ切替"}
             aria-label={previewMode ? "編集モードへ切替" : "プレビュー表示へ切替"}
           >
@@ -1103,7 +1138,7 @@ function DetailPaneBody({
               onPaste={async (event) => {
                 if (!Array.from(event.clipboardData?.items || []).some((item) => item.type.startsWith('image/'))) return;
                 event.preventDefault();
-                if (isInvalid || task.delete_flag === 1 || pastePending.current) return;
+                if (isInvalid || task.delete_flag === 1 || pastePending.current || contentComposition.current) return;
                 const target = event.currentTarget;
                 const start = target.selectionStart, end = target.selectionEnd;
                 const original = target.value;
@@ -1116,8 +1151,7 @@ function DetailPaneBody({
                   if (!target.isConnected || activeImageTask.current !== task.id || target.value !== original) return;
                   const reference = `![Image](<${result.result.relativePath}>)`;
                   const nextContent = original.slice(0, start) + reference + original.slice(end);
-                  setContentText(nextContent);
-                  debouncedSave({ content: nextContent });
+                  commitContent(nextContent);
                   requestAnimationFrame(() => { target.focus(); target.setSelectionRange(start + reference.length, start + reference.length); });
                 } catch (error) { setImageError(error.message); }
                 finally { pastePending.current = false; setPastingImage(false); }
@@ -1126,11 +1160,15 @@ function DetailPaneBody({
               onMouseMove={handleEditorMouseMove}
               onMouseLeave={() => setHoveredEditorUrl(null)}
               onClick={handleEditorClick}
+              onCompositionStart={(event) => {
+                contentComposition.current = { initialValue: event.currentTarget.value, refreshPending: false };
+              }}
+              onCompositionEnd={handleContentCompositionEnd}
               onChange={(e) => {
                 if (isInvalid) return;
                 const nextContent = e.target.value;
-                setContentText(nextContent);
-                debouncedSave({ content: nextContent });
+                if (contentComposition.current) setContentText(nextContent);
+                else commitContent(nextContent);
               }}
             />
           </div>

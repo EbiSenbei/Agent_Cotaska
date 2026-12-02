@@ -9712,6 +9712,28 @@ tasks:
       - ピックアップ
     due_date: null
     updated_at: '2026-12-02T02:50:35.763Z'
+  - id: T-0876
+    title: BUG-20261202-01 調査・実装：本文の日本語変換と自動保存の干渉を防ぐ
+    list: 不具合修正
+    status: todo
+    priority: normal
+    sort_order: 876
+    tags:
+      - BUG-20261202-01
+      - タスク詳細
+    due_date: null
+    updated_at: '2026-12-02T12:44:08.487Z'
+  - id: T-0877
+    title: BUG-20261202-01 ユーザー確認：日本語変換時の本文の改行と重複を確認する
+    list: 不具合修正
+    status: todo
+    priority: normal
+    sort_order: 877
+    tags:
+      - BUG-20261202-01
+      - タスク詳細
+    due_date: null
+    updated_at: '2026-12-02T12:44:08.487Z'
 task_file_roots:
   - .
   - T-0001
@@ -10554,5 +10576,7 @@ task_file_roots:
   - T-0873
   - T-0874
   - T-0875
-next_task_id: 876
-last_updated: '2026-12-02T02:53:46.587Z'
+  - T-0876
+  - T-0877
+next_task_id: 878
+last_updated: '2026-12-02T12:44:09.037Z'
