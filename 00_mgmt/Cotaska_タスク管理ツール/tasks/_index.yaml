@@ -9679,6 +9679,39 @@ tasks:
       - v0.5.4
     due_date: '2026-11-29'
     updated_at: '2026-11-29T11:45:53.702Z'
+  - id: T-0873
+    title: CHG-161-01 設計：タスク詳細のしおりボタンを画面仕様に反映する
+    list: 仕様変更
+    status: done
+    priority: normal
+    sort_order: 873
+    tags:
+      - CHG-161
+      - ピックアップ
+    due_date: '2026-12-02'
+    updated_at: '2026-12-02T02:53:45.913Z'
+  - id: T-0874
+    title: CHG-161-02 実装・検証：タスク詳細のしおりボタンをヘッダーへ移す
+    list: 仕様変更
+    status: done
+    priority: normal
+    sort_order: 874
+    tags:
+      - CHG-161
+      - ピックアップ
+    due_date: '2026-12-02'
+    updated_at: '2026-12-02T02:53:45.913Z'
+  - id: T-0875
+    title: CHG-161-03 ユーザー確認：タスク詳細のしおりと完了チェックを確認する
+    list: 仕様変更
+    status: todo
+    priority: normal
+    sort_order: 875
+    tags:
+      - CHG-161
+      - ピックアップ
+    due_date: null
+    updated_at: '2026-12-02T02:50:35.763Z'
 task_file_roots:
   - .
   - T-0001
@@ -10518,5 +10551,8 @@ task_file_roots:
   - T-0869
   - T-0870
   - T-0871
-next_task_id: 872
-last_updated: '2026-11-29T11:45:54.332Z'
+  - T-0873
+  - T-0874
+  - T-0875
+next_task_id: 876
+last_updated: '2026-12-02T02:53:46.587Z'

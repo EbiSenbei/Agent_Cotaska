@@ -173,7 +173,7 @@
 }
 .main-pane--pickup .task-row { height: 48px; }
 .main-pane--pickup .task-row--draggable .drag-handle { color: #687383; opacity: 1; }
-.pickup-completed-toggle, .pickup-status {
+.pickup-completed-toggle {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -214,8 +214,6 @@
   cursor: pointer;
 }
 .pickup-row-menu:hover { background: #e9edf3; }
-.pickup-status { padding: 2px 6px; border-radius: 4px; color: #176845; background: #e8f8ef; }
-.pickup-detail-actions { flex-wrap: wrap; margin-top: 6px; }
 .pickup-error { color: #9e2427; font-size: 12px; }
 .pickup-empty { padding: 24px 8px; text-align: center; }
 .pickup-empty p { margin: 6px 0 10px; color: #626e80; }
@@ -857,6 +855,37 @@
   background: #f5f8fc;
   border-color: #b9c5d7;
 }
+
+.detail-pickup-btn {
+  --pickup-button-background: #fff;
+  background: var(--pickup-button-background);
+}
+
+.detail-pickup-btn:not(:disabled):hover {
+  --pickup-button-background: #f5f8fc;
+  background: var(--pickup-button-background);
+}
+
+.detail-pickup-btn[aria-pressed="true"],
+.detail-pickup-btn[aria-pressed="true"]:hover {
+  background: #e8f8ef;
+  border-color: #bedfcb;
+}
+
+.detail-pickup-btn[aria-pressed="false"] .pickup-mark {
+  position: relative;
+  background: #687383;
+}
+
+.detail-pickup-btn[aria-pressed="false"] .pickup-mark::after {
+  content: "";
+  position: absolute;
+  inset: 1.5px 1.5px 2px;
+  background: var(--pickup-button-background);
+  clip-path: inherit;
+}
+
+.detail-pickup-btn:disabled { opacity: 0.55; cursor: default; }
 
 .icon-action-btn.external {
   color: #2d6ea5;

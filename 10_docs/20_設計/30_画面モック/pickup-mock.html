@@ -13,7 +13,6 @@
       --solid: #315fa3;
       --bookmark: #1f8a57;
       --bookmark-bg: #e8f8ef;
-      --bookmark-label: #176845;
       --progress-bg: light-dark(#e7f1fb, #25374b);
       --rail: #202020;
       --sidebar: #292929;
@@ -82,7 +81,6 @@
     #cotaska-pickup .cp-bookmark { display: inline-block; flex: none; width: 10px; height: 13px; background: currentColor; color: var(--bookmark); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); border-radius: 2px 2px 0 0; }
     #cotaska-pickup .cp-rail .cp-bookmark { color: #2ecc71; width: 13px; height: 16px; }
     #cotaska-pickup .cp-mark-slot { display: inline-grid; place-items: center; color: var(--bookmark); }
-    #cotaska-pickup .cp-picked-label { display: inline-flex; align-items: center; gap: 5px; padding: 1px 5px; background: var(--bookmark-bg); border-radius: 4px; color: var(--bookmark-label); white-space: nowrap; }
     #cotaska-pickup .cp-check { display: inline-grid; place-items: center; width: 13px; height: 13px; color: transparent; border: 1px solid var(--muted); border-radius: 2px; font-size: 11px; line-height: 1; }
     #cotaska-pickup .cp-done-mark .cp-check { color: white; background: #3279aa; border-color: #3279aa; }
     #cotaska-pickup .cp-row .cp-done-mark ~ .cp-open strong { text-decoration: line-through; color: var(--muted); }
@@ -90,9 +88,26 @@
     #cotaska-pickup .cp-menu button { width: 100%; text-align: left; padding: 7px 8px; border-radius: 4px; }
     #cotaska-pickup .cp-menu [data-action="toggle"] { display: flex; align-items: center; justify-content: space-between; gap: 10px; white-space: nowrap; }
     #cotaska-pickup .cp-detail { min-width: 0; border-left: 1px solid var(--line); background: light-dark(#fafafa, #202229); }
-    #cotaska-pickup .cp-detail-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+    #cotaska-pickup .cp-detail-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; border-bottom: 1px solid var(--line); }
     #cotaska-pickup .cp-detail-title { display: flex; align-items: center; gap: 7px; min-width: 0; }
     #cotaska-pickup .cp-detail h3 { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+    #cotaska-pickup .cp-detail-complete { flex: none; width: 15px; height: 15px; margin: 0; accent-color: #3279aa; }
+    #cotaska-pickup .cp-detail-complete:checked + h3 { color: var(--muted); text-decoration: line-through; }
+    #cotaska-pickup .cp-detail-tools { display: flex; align-items: center; gap: 4px; flex: none; }
+    #cotaska-pickup .cp-detail-tool {
+      display: inline-grid; place-items: center; width: 26px; height: 27px;
+      border: 1px solid var(--line); border-radius: 5px; background: var(--base);
+      color: var(--ink); line-height: 1;
+    }
+    #cotaska-pickup .cp-detail-ai { font-size: 12px; font-weight: 600; }
+    #cotaska-pickup .cp-detail-bookmark[aria-pressed="true"] { background: var(--bookmark-bg); border-color: #bedfcb; }
+    #cotaska-pickup .cp-detail-bookmark .cp-bookmark { position: relative; }
+    #cotaska-pickup .cp-detail-bookmark[aria-pressed="false"] .cp-bookmark { color: var(--muted); }
+    #cotaska-pickup .cp-detail-bookmark[aria-pressed="false"] .cp-bookmark::after {
+      content: ""; position: absolute; inset: 1.5px 1.5px 2px;
+      background: var(--base); clip-path: inherit;
+    }
+    #cotaska-pickup .cp-detail-bookmark[aria-pressed="false"]:hover .cp-bookmark::after { background: var(--nav); }
     #cotaska-pickup .cp-section { padding: 10px 11px; border-bottom: 1px solid var(--line); }
     #cotaska-pickup .cp-section-title { font-size: 11px; color: var(--muted); margin-bottom: 7px; }
     #cotaska-pickup .cp-detail-meta { background: var(--nav); }
@@ -105,14 +120,11 @@
     #cotaska-pickup .cp-related { display: grid; gap: 5px; }
     #cotaska-pickup .cp-related > span { display: flex; align-items: center; gap: 6px; min-width: 0; }
     #cotaska-pickup .cp-related small { color: var(--muted); margin-left: auto; font-size: 11px; }
-    #cotaska-pickup .cp-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     #cotaska-pickup .cp-button { padding: 4px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--base); font-size: 11px; }
-    #cotaska-pickup .cp-primary, #cotaska-pickup .cp-primary:hover { background: var(--solid); color: white; border-color: transparent; }
     #cotaska-pickup .cp-empty { padding: 29px 9px; text-align: center; }
     #cotaska-pickup .cp-empty p { margin-top: 4px; }
     #cotaska-pickup .cp-empty button { margin-top: 12px; }
-    #cotaska-pickup .cp-search, #cotaska-pickup textarea, #cotaska-pickup input[type="text"] { padding: 6px 8px; border: 1px solid var(--line); background: var(--base); border-radius: 6px; max-width: 100%; }
-    #cotaska-pickup .cp-form label { display: grid; gap: 4px; margin-top: 9px; }
+    #cotaska-pickup .cp-search { padding: 6px 8px; border: 1px solid var(--line); background: var(--base); border-radius: 6px; max-width: 100%; }
     #cotaska-pickup .cp-footer { padding: 4px 12px 8px; min-height: 26px; color: var(--ink); font-size: 11px; }
     #cotaska-pickup .cp-detail-foot { padding: 8px 11px; color: var(--muted); font-size: 11px; }
     #cotaska-pickup .cp-completed-title { padding: 13px 4px 4px; color: var(--muted); font-size: 12px; }
@@ -123,6 +135,10 @@
     @media (max-width: 555px) {
       #cotaska-pickup .cp-main { grid-template-columns: minmax(0, 1fr); }
       #cotaska-pickup .cp-detail { border-left: 0; border-top: 1px solid var(--line); }
+    }
+    @media (max-width: 380px) {
+      #cotaska-pickup .cp-detail-top { flex-wrap: wrap; }
+      #cotaska-pickup .cp-detail-tools { margin-left: auto; }
     }
   </style>
   <header class="cp-bar"><span class="cp-window-icon" aria-hidden="true">◉</span><span>Cotaska ～Cotaska開発用～</span><span>画面モック</span></header>
@@ -186,11 +202,10 @@
         { id: 'T-0820', title: 'Cotaska 0.5.3のリリースノートを確認する', list: '仕様変更', priority: '通常', stage: '完了', due: '11/19', note: '配布時の内容を確認する。' },
       ];
       let order = ['T-0866', 'T-0842', 'T-0291', 'T-0820'];
-      let view = 'pickup';
+      let view = 'all';
       let list = null;
       let selected = order[0];
       let menu = null;
-      let editing = false;
       let dragged = null;
       const find = id => tasks.find(task => task.id === id);
       const isDone = task => task.stage === '完了';
@@ -228,21 +243,22 @@
         if (!task) return;
         const done = isDone(task);
         const picked = order.includes(task.id);
+        const pickupControl = picked || !done ? button(
+          'toggle', bookmark, 'cp-detail-tool cp-detail-bookmark',
+          'aria-label="ピックアップ" aria-pressed="' + picked + '" data-tooltip="' + pickupLabel(task.id) + '"'
+        ) : '';
         const header = '<div class="cp-detail-top"><div class="cp-detail-title">' +
-          (done ? '<span class="cp-done-mark" aria-hidden="true">' + check + '</span>' : '') +
-          '<h3>' + escape(task.title) + '</h3></div>' + icon('close', '詳細を閉じる', '×') + '</div>';
-        if (editing) {
-          detail.innerHTML = header + '<form class="cp-form cp-section"><label>タイトル<input type="text" name="title" required value="' + escape(task.title) + '"></label><label>メモ<textarea name="note" rows="3">' + escape(task.note) + '</textarea></label><div class="cp-actions">' + button('save', '保存', 'cp-button cp-primary') + button('cancel', 'キャンセル') + '</div></form>';
-          return;
-        }
+          '<input type="checkbox" class="cp-detail-complete" aria-label="タスクを完了"' + (done ? ' checked' : '') + '>' +
+          '<h3>' + escape(task.title) + '</h3></div><div class="cp-detail-tools">' + pickupControl +
+          '<span class="cp-detail-tool cp-detail-ai">AI</span>' +
+          '<span class="cp-detail-tool" aria-hidden="true">⛶</span>' +
+          '<span class="cp-detail-tool" aria-hidden="true">⌕</span>' +
+          button('close', '×', 'cp-detail-tool', 'aria-label="詳細を閉じる" data-tooltip="詳細を閉じる"') + '</div></div>';
         const fields = [['進捗', task.stage], ['日付', task.due], ['優先度', task.priority], ['リスト', task.list]];
         const children = tasks.filter(child => child.parent === task.id);
         detail.innerHTML = header +
           '<section class="cp-section cp-detail-meta"><div class="cp-section-title">▾ メタ情報</div><dl class="cp-fields">' +
-          fields.map(([label, value]) => '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>').join('') + '</dl>' +
-          (picked ? '<span class="cp-picked-label">' + bookmark + 'ピックアップ済み</span>' : '') +
-          '<div class="cp-actions">' + (!done ? button('done', '完了にする', 'cp-button cp-primary') : '') + button('edit', '編集') +
-          (picked || !done ? button('toggle', pickupLabel(task.id)) : '') + '</div></section>' +
+          fields.map(([label, value]) => '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>').join('') + '</dl></section>' +
           '<section class="cp-section"><div class="cp-section-title">▾ タスク詳細</div><p class="cp-detail-heading">目的・機能概要</p><p class="cp-note">' + escape(task.note) + '</p></section>' +
           (children.length ? '<section class="cp-section"><div class="cp-section-title">▾ 関連サブタスク</div><div class="cp-related">' +
           children.map(child => '<span>' + stage(child) + '<span>' + escape(child.title) + '</span><small>' + child.id + '</small></span>').join('') +
@@ -284,7 +300,6 @@
         list = nextList;
         if (next === 'pickup' && (!order.includes(selected) || (!completed.checked && isDone(find(selected))))) selected = visibleActive()[0] ?? null;
         if (next === 'list' && find(selected)?.list !== list) selected = null;
-        editing = false;
         menu = null;
         status.textContent = '';
         render();
@@ -297,7 +312,13 @@
         status.textContent = find(id).title + 'を' + (visibleActive().indexOf(id) + 1) + '番目に移動しました';
         render();
       }
+      function setCompletion(id, done) {
+        find(id).stage = done ? '完了' : '仕掛';
+        if (done && view === 'pickup' && !completed.checked && selected === id) selected = null;
+        status.textContent = done ? 'タスクを完了しました' : 'タスクを仕掛に戻しました';
+      }
       root.addEventListener('click', event => {
+        if (event.target.matches('.cp-detail-complete')) return;
         const clicked = event.target.closest('button');
         if (clicked?.dataset.nav) return navigate(clicked.dataset.nav, clicked.dataset.list);
         const action = clicked?.dataset.action;
@@ -310,11 +331,8 @@
         }
         switch (action) {
           case 'browse': return navigate('all');
-          case 'open': selected = id; editing = false; break;
-          case 'close': selected = null; editing = false; break;
-          case 'edit': editing = true; break;
-          case 'save': return save();
-          case 'cancel': editing = false; break;
+          case 'open': selected = id; break;
+          case 'close': selected = null; break;
           case 'menu': menu = oldMenu === id ? null : id; break;
           case 'toggle':
             if (order.includes(id)) {
@@ -326,17 +344,15 @@
               status.textContent = 'ピックアップの末尾に追加しました';
             }
             break;
-          case 'done':
-            find(id).stage = '完了';
-            if (view === 'pickup' && !completed.checked && selected === id) selected = null;
-            status.textContent = 'タスクを完了しました';
-            break;
+          case 'done': setCompletion(id, true); break;
           case 'up': return move(id, visibleActive()[visibleActive().indexOf(id) - 1], false);
           case 'down': return move(id, visibleActive()[visibleActive().indexOf(id) + 1], true);
         }
         render();
-        if (action === 'edit') detail.querySelector('input').focus();
         if (action === 'menu') rows.querySelector('[data-id="' + id + '"] [data-action=menu]').focus();
+        if (action === 'toggle' && clicked.matches('.cp-detail-bookmark')) {
+          detail.querySelector('.cp-detail-bookmark')?.focus({ preventScroll: true });
+        }
       });
       root.addEventListener('contextmenu', event => {
         const rowElement = event.target.closest('[data-id]');
@@ -347,27 +363,19 @@
         rows.querySelector('.cp-menu button').focus();
       });
       root.addEventListener('keydown', event => {
-        if (event.key === 'Enter' && event.target.matches('.cp-form input')) {
-          event.preventDefault();
-          save();
-          return;
-        }
         if (event.key !== 'Escape' || !menu) return;
         const id = menu;
         menu = null;
         render();
         rows.querySelector('[data-id="' + id + '"] [data-action=menu]').focus();
       });
-      function save() {
-        const form = detail.querySelector('form');
-        const title = form.elements.title;
-        title.value = title.value.trim();
-        if (!form.reportValidity()) return;
-        Object.assign(find(selected), { title: title.value, note: form.elements.note.value });
-        editing = false;
-        status.textContent = 'タスクを保存しました';
+      detail.addEventListener('change', event => {
+        if (!event.target.matches('.cp-detail-complete')) return;
+        menu = null;
+        setCompletion(selected, event.target.checked);
         render();
-      }
+        if (selected) detail.querySelector('.cp-detail-complete')?.focus({ preventScroll: true });
+      });
       completed.addEventListener('change', () => {
         if (!completed.checked && selected && isDone(find(selected))) selected = null;
         menu = null;

@@ -130,6 +130,8 @@ function DetailPaneBody({
   pickup,
 }) {
   const isInvalid = Boolean(task.is_invalid);
+  const canUsePickup = Boolean(pickup) && !isInvalid && Number(task.delete_flag) !== 1;
+  const isPicked = pickup?.pickedIds.has(task.id) ?? false;
   const hierarchyWarning = !isInvalid ? String(task.hierarchyWarning || "") : "";
   const [priority, setPriority] = useState(task.priority ?? "normal");
   const [status, setStatus] = useState(task.status);
@@ -779,7 +781,7 @@ function DetailPaneBody({
       {saveError && <div role="alert">{saveError}<button type="button" onClick={() => draftSaver.flush().catch(() => {})}>保存を再試行</button></div>}
       {/* === detail-header: チェック + タイトル + 右上アクション === */}
       <div className="detail-header">
-        <input type="checkbox" className="d-check" checked={completed} onChange={handleComplete} disabled={isInvalid} />
+        <input type="checkbox" className="d-check" aria-label="タスクを完了" checked={completed} onChange={handleComplete} disabled={isInvalid} />
 
         <input
           className={`header-title${completed ? " completed" : ""}${isInvalid ? " invalid" : ""}`}
@@ -795,6 +797,19 @@ function DetailPaneBody({
         />
 
         <div className="detail-actions">
+          {canUsePickup && (task.status !== "done" || isPicked) && (
+            <button
+              type="button"
+              className="icon-action-btn detail-pickup-btn"
+              aria-label="ピックアップ"
+              aria-pressed={isPicked}
+              title={isPicked ? "ピックアップを解除" : "ピックアップに追加"}
+              disabled={!pickup.ready}
+              onClick={() => pickup.setPicked(task, !isPicked)}
+            >
+              <PickupMark decorative />
+            </button>
+          )}
           <button
             type="button"
             className="icon-action-btn detail-ai-chat-btn"
@@ -850,6 +865,9 @@ function DetailPaneBody({
           </div>
         </div>
       </div>
+      {canUsePickup && pickup.error && (
+        <div className="detail-open-error" role="alert">{pickup.error} <button type="button" onClick={pickup.retry}>再読込</button></div>
+      )}
       {(openExternalError || pathCopyMessage) && (
         <div className={`detail-open-error${pathCopyMessage && !openExternalError ? " detail-open-error--success" : ""}`}>
           {openExternalError || pathCopyMessage}
@@ -1029,17 +1047,6 @@ function DetailPaneBody({
               ))}
               {taskTags.length === 0 && <span className="tag-empty">タグを追加してください</span>}
             </div>
-            {pickup && !isInvalid && Number(task.delete_flag) !== 1 && (
-              <div className="meta-row pickup-detail-actions">
-                {pickup.pickedIds.has(task.id) && <span className="pickup-status"><PickupMark decorative />ピックアップ済み</span>}
-                {(task.status !== "done" || pickup.pickedIds.has(task.id)) && pickup.ready && (
-                  <button type="button" className="meta-tag-add-btn" onClick={() => pickup.setPicked(task, !pickup.pickedIds.has(task.id))}>
-                    {pickup.pickedIds.has(task.id) ? "ピックアップを解除" : "ピックアップに追加"}
-                  </button>
-                )}
-                {pickup.error && <span className="pickup-error" role="alert">{pickup.error} <button type="button" onClick={pickup.retry}>再読込</button></span>}
-              </div>
-            )}
           </>
         )}
       </div>
