@@ -811,22 +811,8 @@ function DetailPaneBody({
         </div>
       )}
       {saveError && <div role="alert">{saveError}<button type="button" onClick={() => draftSaver.flush().catch(() => {})}>保存を再試行</button></div>}
-      {/* === detail-header: チェック + タイトル + 右上アクション === */}
       <div className="detail-header">
         <input type="checkbox" className="d-check" aria-label="タスクを完了" checked={completed} onChange={handleComplete} disabled={isInvalid} />
-
-        <input
-          className={`header-title${completed ? " completed" : ""}${isInvalid ? " invalid" : ""}`}
-          value={titleText}
-          placeholder="タスク名"
-          readOnly={isInvalid}
-          onChange={(e) => {
-            if (isInvalid) return;
-            const nextTitle = e.target.value;
-            setTitleText(nextTitle);
-            debouncedSave({ title: nextTitle });
-          }}
-        />
 
         <div className="detail-actions">
           {canUsePickup && (task.status !== "done" || isPicked) && (
@@ -899,6 +885,26 @@ function DetailPaneBody({
             )}
           </div>
         </div>
+
+        <textarea
+          className={`header-title${completed ? " completed" : ""}${isInvalid ? " invalid" : ""}`}
+          aria-label="タスク名"
+          value={titleText.replace(/[\r\n]/g, "")}
+          placeholder="タスク名"
+          rows={1}
+          readOnly={isInvalid}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing && event.keyCode !== 229) {
+              event.preventDefault();
+            }
+          }}
+          onChange={(event) => {
+            if (isInvalid) return;
+            const nextTitle = event.target.value.replace(/[\r\n]/g, "");
+            setTitleText(nextTitle);
+            debouncedSave({ title: nextTitle });
+          }}
+        />
       </div>
       {canUsePickup && pickup.error && (
         <div className="detail-open-error" role="alert">{pickup.error} <button type="button" onClick={pickup.retry}>再読込</button></div>

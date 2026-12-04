@@ -88,11 +88,13 @@
     #cotaska-pickup .cp-menu button { width: 100%; text-align: left; padding: 7px 8px; border-radius: 4px; }
     #cotaska-pickup .cp-menu [data-action="toggle"] { display: flex; align-items: center; justify-content: space-between; gap: 10px; white-space: nowrap; }
     #cotaska-pickup .cp-detail { min-width: 0; border-left: 1px solid var(--line); background: light-dark(#fafafa, #202229); }
-    #cotaska-pickup .cp-detail-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; border-bottom: 1px solid var(--line); }
-    #cotaska-pickup .cp-detail-title { display: flex; align-items: center; gap: 7px; min-width: 0; }
-    #cotaska-pickup .cp-detail h3 { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+    #cotaska-pickup .cp-detail-top {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+      gap: 6px 8px; padding: 9px 10px; border-bottom: 1px solid var(--line);
+    }
+    #cotaska-pickup .cp-detail-title { grid-column: 1 / -1; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
     #cotaska-pickup .cp-detail-complete { flex: none; width: 15px; height: 15px; margin: 0; accent-color: #3279aa; }
-    #cotaska-pickup .cp-detail-complete:checked + h3 { color: var(--muted); text-decoration: line-through; }
+    #cotaska-pickup .cp-detail-complete:checked ~ .cp-detail-title { color: var(--muted); text-decoration: line-through; }
     #cotaska-pickup .cp-detail-tools { display: flex; align-items: center; gap: 4px; flex: none; }
     #cotaska-pickup .cp-detail-tool {
       display: inline-grid; place-items: center; width: 26px; height: 27px;
@@ -135,10 +137,6 @@
     @media (max-width: 555px) {
       #cotaska-pickup .cp-main { grid-template-columns: minmax(0, 1fr); }
       #cotaska-pickup .cp-detail { border-left: 0; border-top: 1px solid var(--line); }
-    }
-    @media (max-width: 380px) {
-      #cotaska-pickup .cp-detail-top { flex-wrap: wrap; }
-      #cotaska-pickup .cp-detail-tools { margin-left: auto; }
     }
   </style>
   <header class="cp-bar"><span class="cp-window-icon" aria-hidden="true">◉</span><span>Cotaska ～Cotaska開発用～</span><span>画面モック</span></header>
@@ -204,7 +202,7 @@
       let order = ['T-0866', 'T-0842', 'T-0291', 'T-0820'];
       let view = 'all';
       let list = null;
-      let selected = order[0];
+      let selected = 'T-0831';
       let menu = null;
       let dragged = null;
       const find = id => tasks.find(task => task.id === id);
@@ -247,13 +245,14 @@
           'toggle', bookmark, 'cp-detail-tool cp-detail-bookmark',
           'aria-label="ピックアップ" aria-pressed="' + picked + '" data-tooltip="' + pickupLabel(task.id) + '"'
         ) : '';
-        const header = '<div class="cp-detail-top"><div class="cp-detail-title">' +
+        const header = '<div class="cp-detail-top">' +
           '<input type="checkbox" class="cp-detail-complete" aria-label="タスクを完了"' + (done ? ' checked' : '') + '>' +
-          '<h3>' + escape(task.title) + '</h3></div><div class="cp-detail-tools">' + pickupControl +
+          '<div class="cp-detail-tools">' + pickupControl +
           '<span class="cp-detail-tool cp-detail-ai">AI</span>' +
           '<span class="cp-detail-tool" aria-hidden="true">⛶</span>' +
           '<span class="cp-detail-tool" aria-hidden="true">⌕</span>' +
-          button('close', '×', 'cp-detail-tool', 'aria-label="詳細を閉じる" data-tooltip="詳細を閉じる"') + '</div></div>';
+          button('close', '×', 'cp-detail-tool', 'aria-label="詳細を閉じる" data-tooltip="詳細を閉じる"') + '</div>' +
+          '<h3 class="cp-detail-title">' + escape(task.title) + '</h3></div>';
         const fields = [['進捗', task.stage], ['日付', task.due], ['優先度', task.priority], ['リスト', task.list]];
         const children = tasks.filter(child => child.parent === task.id);
         detail.innerHTML = header +

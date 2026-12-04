@@ -32,6 +32,11 @@ async function run() {
       render(width); await delay();
       const panel=document.querySelector('.ai-right-pane').getBoundingClientRect();
       assert(panel.left>=0 && panel.right<=innerWidth, 'panel inside viewport');
+      const title = document.querySelector('.ai-task-detail-panel .header-title');
+      const controls = document.querySelector('.ai-task-detail-panel .detail-actions').getBoundingClientRect();
+      const titleBounds = title.getBoundingClientRect();
+      assert(titleBounds.top > controls.bottom && Math.abs(titleBounds.right - controls.right) < 1, 'title spans its own row');
+      assert(title.clientHeight > parseFloat(getComputedStyle(title).lineHeight) && title.scrollHeight > title.clientHeight, 'very long title wraps and scrolls');
       for(const button of document.querySelectorAll('.ai-right-pane button[title="閉じる"]')) {
         const r=button.getBoundingClientRect();
         assert(r.width>0 && r.left>=panel.left && r.right<=panel.right && r.top>=panel.top, 'close visible');

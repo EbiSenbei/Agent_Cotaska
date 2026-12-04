@@ -1741,10 +1741,6 @@
   border-top-right-radius: 0;
 }
 
-.ai-task-detail-panel .detail-header .header-title {
-  width: 0;
-}
-
 .ai-info-card,
 .ai-markdown-card,
 .ai-diff-card {

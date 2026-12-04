@@ -9424,6 +9424,15 @@ tasks:
       - v0.5.2
     due_date: '2026-10-28'
     updated_at: '2026-10-28T13:22:42.460Z'
+  - id: T-0879
+    title: 仕様変更：タスク詳細のレイアウト修正
+    list: null
+    status: todo
+    priority: normal
+    sort_order: 845
+    tags: []
+    due_date: null
+    updated_at: '2026-12-04T13:42:41.902Z'
   - id: T-0846
     title: BUG-20261028-04 AIチャット移動後の入力停止を調査・修正する
     list: 開発管理
@@ -9747,6 +9756,39 @@ tasks:
       - BUG-20261202-01
     due_date: '2026-12-02'
     updated_at: '2026-12-02T13:51:05.063Z'
+  - id: T-0880
+    title: CHG-162-01 設計：タスク詳細のヘッダー配置を反映する
+    list: 仕様変更
+    status: done
+    priority: normal
+    sort_order: 880
+    tags:
+      - CHG-162
+      - タスク詳細
+    due_date: '2026-12-04'
+    updated_at: '2026-12-04T13:42:41.902Z'
+  - id: T-0881
+    title: CHG-162-02 実装・検証：タスク詳細のヘッダーを2段にする
+    list: 仕様変更
+    status: done
+    priority: normal
+    sort_order: 881
+    tags:
+      - CHG-162
+      - タスク詳細
+    due_date: '2026-12-04'
+    updated_at: '2026-12-04T13:42:41.902Z'
+  - id: T-0882
+    title: CHG-162-03 ユーザー確認：実画面でタスク詳細の2段配置を確認する
+    list: 仕様変更
+    status: todo
+    priority: normal
+    sort_order: 882
+    tags:
+      - CHG-162
+      - タスク詳細
+    due_date: null
+    updated_at: '2026-12-04T13:39:13.165Z'
 task_file_roots:
   - .
   - T-0001
@@ -10592,5 +10634,9 @@ task_file_roots:
   - T-0876
   - T-0877
   - T-0878
-next_task_id: 879
-last_updated: '2026-12-02T13:51:31.534Z'
+  - T-0879
+  - T-0880
+  - T-0881
+  - T-0882
+next_task_id: 883
+last_updated: '2026-12-04T13:42:42.395Z'

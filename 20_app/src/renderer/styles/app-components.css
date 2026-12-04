@@ -759,12 +759,12 @@
   font-size: 14px;
 }
 
-/* === detail-header: チェック + タイトル + 右上アクション === */
 .detail-header {
   padding: 10px 16px;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
   flex-shrink: 0;
   border-bottom: 1px solid #eee;
 }
@@ -774,19 +774,25 @@
   height: 17px;
   cursor: pointer;
   accent-color: #3498db;
-  flex-shrink: 0;
+  margin: 0;
 }
 
 .detail-header .header-title {
-  flex: 1;
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  min-height: 1lh;
+  max-height: 4lh;
+  field-sizing: content;
+  resize: none;
+  overflow-wrap: anywhere;
+  padding: 0;
+  font-family: inherit;
   font-size: 16px;
   font-weight: 700;
   line-height: 1.4;
-  outline: none;
   border: none;
   background: transparent;
-  min-width: 0;
-  font-family: inherit;
 }
 
 .detail-header .header-title.completed {
