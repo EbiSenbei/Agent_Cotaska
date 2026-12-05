@@ -9,6 +9,7 @@ const PRIORITY = {
   high:   { label: "!!", cls: "priority-high"   },
   medium: { label: "!",  cls: "priority-medium" },
 };
+const QUICK_ADD_PRIORITY_LABELS = { high: "高", medium: "中", normal: "低" };
 const MAX_TASK_TREE_DEPTH = 5;
 const VIRTUALIZE_THRESHOLD = 120;
 const VIRTUAL_ROW_HEIGHT = 41;
@@ -219,14 +220,6 @@ function MainPane({
     };
   }, [headerMenuOpen]);
 
-  const quickAddDatePreview = useMemo(() => {
-    const raw = quickAddValue.trim();
-    if (!raw) return { dueDate: null, dateLabel: "" };
-    const currentListToken = getQuickAddListToken(raw);
-    const titleWithoutList = currentListToken ? raw.slice(0, currentListToken.index).trim() : raw;
-    return extractQuickAddDate(titleWithoutList);
-  }, [quickAddValue]);
-
   const selectQuickAddList = (name) => {
     setQuickAddList(name);
     setQuickAddListIndex(0);
@@ -244,7 +237,7 @@ function MainPane({
     return () => window.removeEventListener("keydown", focusQuickAdd);
   }, [onAddTask]);
 
-  const buildQuickAddPayload = () => {
+  const { dateLabel, payload: quickAddPayload } = useMemo(() => {
     const raw = quickAddValue.trim();
     const currentListToken = getQuickAddListToken(raw);
     const exactList = currentListToken
@@ -259,22 +252,24 @@ function MainPane({
     const parsed = extractQuickAddDate(tagParsed.title);
     const title = parsed.title || tagParsed.title || priorityParsed.title || titleWithoutList || raw;
     return {
-      title,
-      due_date: parsed.dueDate,
-      list: selectedList,
-      priority: priorityParsed.priority,
-      tags: tagParsed.tags,
+      dateLabel: parsed.dateLabel,
+      payload: {
+        title,
+        due_date: parsed.dueDate,
+        list: selectedList,
+        priority: priorityParsed.priority,
+        tags: tagParsed.tags,
+      },
     };
-  };
+  }, [quickAddValue, listNames, quickAddList]);
 
   const submitQuickAdd = async () => {
     if (isQuickAdding) return;
-    const payload = buildQuickAddPayload();
-    if (!payload.title.trim()) return;
+    if (!quickAddPayload.title.trim()) return;
     setQuickAddError("");
     setIsQuickAdding(true);
     try {
-      await onAddTask?.(payload);
+      await onAddTask?.(quickAddPayload);
       setQuickAddValue("");
       setQuickAddList(null);
       setQuickAddListIndex(0);
@@ -1044,14 +1039,6 @@ function MainPane({
           <button type="button" className="qa-submit" onClick={submitQuickAdd} disabled={isQuickAdding || !quickAddValue.trim()}>
             {isQuickAdding ? "登録中…" : "登録"}
           </button>
-          {quickAddDatePreview.dueDate && (
-            <span
-              className="qa-date-chip"
-              title={`保存予定の日付: ${quickAddDatePreview.dueDate}`}
-            >
-              日付 {quickAddDatePreview.dateLabel || quickAddDatePreview.dueDate}
-            </span>
-          )}
           {quickAddList && (
             <button
               className="qa-list-chip"
@@ -1062,6 +1049,21 @@ function MainPane({
               {quickAddList} ×
             </button>
           )}
+          <div className="qa-preview" aria-live="polite">
+            {quickAddPayload.due_date && (
+              <span className="qa-date-chip" title={"保存予定の日付: " + quickAddPayload.due_date}>
+                日付 {dateLabel || quickAddPayload.due_date}
+              </span>
+            )}
+            {quickAddPayload.priority && (
+              <span className="qa-metadata-chip">
+                優先度 {QUICK_ADD_PRIORITY_LABELS[quickAddPayload.priority]}
+              </span>
+            )}
+            {quickAddPayload.tags.map((tag) => (
+              <span className="qa-metadata-chip" key={tag}>タグ {tag}</span>
+            ))}
+          </div>
           {showQuickAddListCandidates && (
             <div className="qa-list-suggest" role="listbox" aria-label="リスト候補">
               {quickAddListCandidates.map((name, index) => (
