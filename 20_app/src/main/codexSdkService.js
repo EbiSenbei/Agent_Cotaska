@@ -529,6 +529,13 @@ function sanitizeThreadEvent(event) {
   return event;
 }
 
+function isWindowsAppAllowlistWarning(event) {
+  if (event?.type !== "item.completed" || event.item?.type !== "error") return false;
+  if (typeof event.item.message !== "string") return false;
+  // Codex CLI 0.170.0 reports this non-fatal desktop setting as an error item.
+  return /^Codex is ignoring 1 unrecognized configuration setting\. Check for typos or deprecated settings\.\r?\n[ \t]+(?:user \([^\r\n]+\)|session-flags): `computer_use\.windows\.always_allowed_app_ids` is ignored\.$/.test(event.item.message.trim());
+}
+
 function emitRunEvent(input, payload) {
   const callback = typeof input.onEvent === "function" ? input.onEvent : null;
   const requestId = getRequestId(input);
@@ -767,6 +774,7 @@ async function sendMessage(input = {}) {
     let firstAgentMessageAt = null;
 
     for await (const rawEvent of streamed.events) {
+      if (isWindowsAppAllowlistWarning(rawEvent)) continue;
       if (!firstEventAt) firstEventAt = Date.now();
       const event = sanitizeThreadEvent(rawEvent);
       emitRunEvent(input, {
