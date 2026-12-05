@@ -155,6 +155,8 @@ function MainPane({
 }) {
   const inputRef    = useRef(null);
   const inlineInputRef = useRef(null);
+  const composingInlineInput = useRef(null);
+  const submittingInlineInput = useRef(null);
   const contextMenuRef = useRef(null);
   const headerMenuRef = useRef(null);
   const taskListRef = useRef(null);
@@ -454,24 +456,38 @@ function MainPane({
           ref={inlineInputRef}
           className="inline-add-input"
           type="text"
-          placeholder="サブタスクを追加（確定キーで保存）"
+          placeholder="サブタスクを追加（Enterで登録）"
           value={inlineInput.value}
           onChange={(e) => setInlineInput((prev) => ({ ...prev, value: e.target.value }))}
+          onCompositionStart={(e) => { composingInlineInput.current = e.currentTarget; }}
+          onCompositionEnd={() => { composingInlineInput.current = null; }}
           onKeyDown={async (e) => {
+            const input = e.currentTarget;
+            // The IME can clear isComposing on the key that confirms conversion.
+            if (composingInlineInput.current === input || e.nativeEvent.isComposing || e.keyCode === 229) return;
             if (e.key === "Escape") {
               setInlineInput(null);
               return;
             }
-            if (e.key !== "Enter") return;
+            if (e.key !== "Enter" || e.repeat) return;
+            if (submittingInlineInput.current === input) return;
             const title = inlineInput.value.trim();
             if (!title) {
               setInlineInput(null);
               return;
             }
-            await onAddSubtask?.(parentTask, title);
+            submittingInlineInput.current = input;
+            try {
+              await onAddSubtask?.(parentTask, title);
+              if (inlineInputRef.current === input) setInlineInput(null);
+            } finally {
+              if (submittingInlineInput.current === input) submittingInlineInput.current = null;
+            }
+          }}
+          onBlur={() => {
+            composingInlineInput.current = null;
             setInlineInput(null);
           }}
-          onBlur={() => setInlineInput(null)}
         />
       </div>
     );

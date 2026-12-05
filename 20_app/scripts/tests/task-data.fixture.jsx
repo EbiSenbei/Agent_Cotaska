@@ -64,6 +64,41 @@ const root = createRoot(document.getElementById('root'));
   setDisplayed({ ...data, id: 'T-0002', title: 'next' }); await pause(100);
   check(writes.some(patch => patch.id === 'T-0001' && patch.content === 'local unsaved'), 'unmount lost pending edit');
 
+  const parentTask = { ...data, id: 'T-0003', parent: null };
+  const subtaskAdds = [];
+  let finishSubtaskAdd;
+  const onAddSubtask = (parent, title) => {
+    subtaskAdds.push({ parent: parent.id, title });
+    return new Promise(resolve => { finishSubtaskAdd = resolve; });
+  };
+  root.render(<MainPane viewTitle="検証" tasks={[parentTask]} lists={[]} onAddSubtask={onAddSubtask} />);
+  await pause(100);
+  document.querySelector('.task-row').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
+  await pause();
+  [...document.querySelectorAll('.ctx-item')].find(item => item.textContent.includes('サブタスクの追加')).click();
+  await pause();
+  const subtaskInput = document.querySelector('.inline-add-input');
+  check(subtaskInput && document.activeElement === subtaskInput, 'subtask input is not focused');
+  const subtaskEnter = (properties = {}) => subtaskInput.dispatchEvent(new KeyboardEvent('keydown', {
+    key: 'Enter', bubbles: true, cancelable: true, ...properties,
+  }));
+  subtaskInput.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+  input(subtaskInput, '変換');
+  check(subtaskEnter({ isComposing: true }), 'subtask input cancelled the IME key');
+  check(subtaskEnter(), 'subtask input cancelled the key during composition');
+  subtaskInput.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+  check(subtaskEnter({ keyCode: 229 }), 'subtask input cancelled the IME confirmation key');
+  subtaskEnter({ repeat: true });
+  check(subtaskAdds.length === 0 && document.activeElement === subtaskInput, 'IME confirmation submitted or closed the subtask input');
+  input(subtaskInput, '変換後も続けて入力');
+  subtaskEnter();
+  subtaskEnter();
+  check(subtaskAdds.length === 1 && subtaskAdds[0].parent === parentTask.id
+    && subtaskAdds[0].title === '変換後も続けて入力', 'subtask did not save the full title exactly once');
+  finishSubtaskAdd();
+  await pause();
+  check(!document.querySelector('.inline-add-input'), 'subtask input did not close after saving');
+
   const renderTimings = [];
   const style = document.createElement('style');
   style.textContent = '.main-pane { height: 600px; width: 900px; }';
@@ -143,5 +178,5 @@ const root = createRoot(document.getElementById('root'));
   const menuBounds = firstMenuButton.getBoundingClientRect();
   check(firstMenuButton.contains(document.elementFromPoint(menuBounds.x + menuBounds.width / 2, menuBounds.y + menuBounds.height / 2)), 'title obscures the action menu');
   root.unmount();
-  window.parallelResult = { ok: true, checks: ['two-row detail header', 'title wrapping and single-line autosave', 'patch save', 'external update', 'dirty draft', 'unmount flush', 'virtual JSX', 'scroll', 'memo history', 'App bootstrap', 'reverse IPC', 'project view reset', 'main and separate detail views', 'completion and action menu'], writes: writes.length, renderTimings, historyChecks };
+  window.parallelResult = { ok: true, checks: ['two-row detail header', 'title wrapping and single-line autosave', 'patch save', 'external update', 'dirty draft', 'unmount flush', 'subtask IME and single submission', 'virtual JSX', 'scroll', 'memo history', 'App bootstrap', 'reverse IPC', 'project view reset', 'main and separate detail views', 'completion and action menu'], writes: writes.length, renderTimings, historyChecks };
 })().catch(error => { window.parallelResult = { ok: false, error: error.stack }; });
