@@ -9789,6 +9789,94 @@ tasks:
       - タスク詳細
     due_date: null
     updated_at: '2026-12-04T13:39:13.165Z'
+  - id: T-0895
+    title: CHG-164 CodexとCotaska依存部品の更新
+    list: 仕様変更
+    status: todo
+    priority: high
+    sort_order: 895
+    tags:
+      - 開発管理
+      - CHG-164
+    due_date: null
+    updated_at: '2026-12-13T07:27:15.300Z'
+  - id: T-0896
+    title: CHG-164-01 設計：Codexモデルとランタイム要件を反映する
+    list: 仕様変更
+    status: done
+    priority: high
+    sort_order: 896
+    tags:
+      - 開発管理
+      - CHG-164
+    due_date: '2026-12-13'
+    updated_at: '2026-12-13T07:27:15.300Z'
+  - id: T-0897
+    title: CHG-164-02 実装：Codex SDKと配布部品を更新する
+    list: 仕様変更
+    status: done
+    priority: high
+    sort_order: 897
+    tags:
+      - 開発管理
+      - CHG-164
+    due_date: '2026-12-13'
+    updated_at: '2026-12-13T07:27:15.300Z'
+  - id: T-0898
+    title: CHG-164-03 実装：ビルド環境と開発依存を更新する
+    list: 仕様変更
+    status: done
+    priority: high
+    sort_order: 898
+    tags:
+      - 開発管理
+      - CHG-164
+    due_date: '2026-12-13'
+    updated_at: '2026-12-13T07:27:15.300Z'
+  - id: T-0899
+    title: CHG-164-04 検証：監査・回帰テスト・Windows配布物を確認する
+    list: 仕様変更
+    status: done
+    priority: high
+    sort_order: 899
+    tags:
+      - 開発管理
+      - CHG-164
+    due_date: '2026-12-13'
+    updated_at: '2026-12-13T07:27:15.300Z'
+  - id: T-0900
+    title: CHG-164-05 利用者確認：更新後のAIチャットを確認する
+    list: 仕様変更
+    status: todo
+    priority: high
+    sort_order: 900
+    tags:
+      - 開発管理
+      - CHG-164
+    due_date: null
+    updated_at: '2026-12-13T07:27:15.300Z'
+  - id: T-0901
+    title: CHG-164-06 ビルドツールに残る監査指摘を解消する
+    list: 仕様変更
+    status: todo
+    priority: normal
+    sort_order: 901
+    tags:
+      - 開発管理
+      - CHG-164
+    due_date: null
+    updated_at: '2026-12-13T07:24:11.703Z'
+  - id: T-0902
+    title: CHG-164-07 Electron内蔵Node.jsのセキュリティ更新を確認する
+    list: 仕様変更
+    status: todo
+    priority: normal
+    sort_order: 902
+    tags:
+      - 開発管理
+      - CHG-164
+    due_date: null
+    updated_at: '2026-12-13T07:24:11.703Z'
 task_file_roots:
   - .
   - T-0001
@@ -10638,5 +10726,13 @@ task_file_roots:
   - T-0880
   - T-0881
   - T-0882
-next_task_id: 883
-last_updated: '2026-12-04T13:42:42.395Z'
+  - T-0895
+  - T-0896
+  - T-0897
+  - T-0898
+  - T-0899
+  - T-0900
+  - T-0901
+  - T-0902
+next_task_id: 903
+last_updated: '2026-12-13T11:47:01.109Z'

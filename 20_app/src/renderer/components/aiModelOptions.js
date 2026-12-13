@@ -1,6 +1,7 @@
 import capabilities from "../../main/aiReasoningCapabilities.json";
 
 const CODEX_MODELS = [
+  { value: "gpt-6.3-astra", label: "GPT-6.3 Astra" },
   { value: "gpt-6.2-sol", label: "GPT-6.2 Sol" },
   { value: "gpt-6.2-astra", label: "GPT-6.2 Astra" },
   { value: "gpt-6.1-sol", label: "GPT-6.1 Sol" },

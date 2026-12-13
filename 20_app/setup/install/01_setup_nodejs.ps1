@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    Node.js v24.22.3 を nvm-windows 経由でセットアップする
+    .nvmrc に指定した Node.js を nvm-windows 経由でセットアップする
 .PARAMETER Proxy
     プロキシURL（例: http://proxygate2.nic.nec.co.jp:8080）
 .EXAMPLE

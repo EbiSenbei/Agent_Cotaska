@@ -119,7 +119,7 @@ async function run() {
   assert(rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight, "popup inside viewport");
   document.querySelector("textarea").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); await delay();
   assert(!popup(), "outside click closes");
-  for (const model of ["gpt-6.2-sol", "gpt-6.2-astra"]) {
+  for (const model of ["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.2-astra"]) {
     await open(); await changeModel(model); await choose("高");
     assert(aiChat.codex.model === model && aiChat.codex.reasoningEffort === "high", `${model} saves with explicit reasoning`);
     const snapshot = captureExecutionSettings(aiChat);

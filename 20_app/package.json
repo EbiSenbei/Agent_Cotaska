@@ -25,12 +25,12 @@
   "license": "ISC",
   "packageManager": "npm@11.21.3",
   "engines": {
-    "node": ">=24.22.3 <25",
+    "node": ">=24.24.0 <25",
     "npm": ">=11.21.3 <12"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.0",
-    "electron": "^44.11.5",
+    "electron": "^44.12.2",
     "electron-builder": "^26.18.1",
     "rcedit": "^5.0.2",
     "vite": "^8.3.8",
@@ -104,8 +104,8 @@
     }
   },
   "dependencies": {
-    "@anthropic-ai/claude-agent-sdk": "0.3.328",
-    "@openai/codex-sdk": "0.170.0",
+    "@anthropic-ai/claude-agent-sdk": "0.3.346",
+    "@openai/codex-sdk": "0.177.4",
     "adm-zip": "^0.6.1",
     "chokidar": "^5.0.0",
     "electron-updater": "^6.8.12",
@@ -118,6 +118,13 @@
     "sql.js": "^1.17.0"
   },
   "overrides": {
-    "minimatch@>=7 <11": "11.0.9"
+    "cross-spawn@^7": "7.1.2",
+    "minimatch@>=7 <11": "11.0.13",
+    "app-builder-lib": {
+      "tar": "8.1.8"
+    },
+    "node-gyp": {
+      "tar": "8.1.8"
+    }
   }
 }

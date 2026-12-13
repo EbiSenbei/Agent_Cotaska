@@ -22,7 +22,7 @@ test('自動モデルだけをGPT-6.2 Solに解決し、明示した旧モデル
   expect(buildThreadOptions({}, {}).model).toBe('gpt-6.1-sol');
 });
 
-test.each(['gpt-6.2-sol', 'gpt-6.2-astra'])('%sのモデル・推論設定をSDKスレッドオプションへ渡す', (model) => {
+test.each(['gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6.2-astra'])('%sのモデル・推論設定をSDKスレッドオプションへ渡す', (model) => {
   const executionSettings = { model, reasoningEffort: 'high', performanceMode: 'standard' };
   expect(buildThreadOptions({}, { model, executionSettings })).toMatchObject({
     model, modelReasoningEffort: 'high', approvalPolicy: 'never', skipGitRepoCheck: true,
