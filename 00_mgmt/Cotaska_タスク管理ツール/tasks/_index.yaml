@@ -9877,6 +9877,17 @@ tasks:
       - CHG-164
     due_date: null
     updated_at: '2026-12-13T07:24:11.703Z'
+  - id: T-0903
+    title: Cotaska v0.5.7の版数更新・配布物生成・GitHub公開
+    list: 開発管理
+    status: todo
+    priority: normal
+    sort_order: 903
+    tags:
+      - リリース
+      - v0.5.7
+    due_date: '2026-12-13'
+    updated_at: '2026-12-13T11:47:44.053Z'
 task_file_roots:
   - .
   - T-0001
@@ -10734,5 +10745,6 @@ task_file_roots:
   - T-0900
   - T-0901
   - T-0902
-next_task_id: 903
-last_updated: '2026-12-13T11:47:01.109Z'
+  - T-0903
+next_task_id: 904
+last_updated: '2026-12-13T11:47:44.207Z'
