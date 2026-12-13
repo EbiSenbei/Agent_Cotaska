@@ -9880,14 +9880,14 @@ tasks:
   - id: T-0903
     title: Cotaska v0.5.7の版数更新・配布物生成・GitHub公開
     list: 開発管理
-    status: todo
+    status: done
     priority: normal
     sort_order: 903
     tags:
       - リリース
       - v0.5.7
     due_date: '2026-12-13'
-    updated_at: '2026-12-13T11:47:44.053Z'
+    updated_at: '2026-12-13T11:57:53.948Z'
 task_file_roots:
   - .
   - T-0001
@@ -10747,4 +10747,4 @@ task_file_roots:
   - T-0902
   - T-0903
 next_task_id: 904
-last_updated: '2026-12-13T11:47:44.207Z'
+last_updated: '2026-12-13T11:57:54.094Z'
