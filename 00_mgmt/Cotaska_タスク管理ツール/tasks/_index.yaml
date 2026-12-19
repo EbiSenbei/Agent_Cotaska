@@ -9888,6 +9888,94 @@ tasks:
       - v0.5.7
     due_date: '2026-12-13'
     updated_at: '2026-12-13T11:57:53.948Z'
+  - id: T-0917
+    title: CHG-165 AIエージェント向け運用ルールとタスクひな形を自動生成する
+    list: 仕様変更
+    status: todo
+    priority: normal
+    sort_order: 917
+    tags:
+      - 開発管理
+      - CHG-165
+    due_date: null
+    updated_at: '2026-12-19T09:24:09.836Z'
+  - id: T-0918
+    title: CHG-165-01 設計：生成文書の内容と開発ルートへの連携手順を定める
+    list: 仕様変更
+    status: done
+    priority: normal
+    sort_order: 918
+    tags:
+      - 開発管理
+      - CHG-165
+    due_date: '2026-12-19'
+    updated_at: '2026-12-19T09:24:09.836Z'
+  - id: T-0919
+    title: CHG-165-02 実装：新規プロジェクトにREADME・AGENTS・タスクひな形を生成する
+    list: 仕様変更
+    status: done
+    priority: normal
+    sort_order: 919
+    tags:
+      - 開発管理
+      - CHG-165
+    due_date: '2026-12-19'
+    updated_at: '2026-12-19T09:24:09.836Z'
+  - id: T-0920
+    title: CHG-165-03 実装：開発ルートのAGENTS.mdからCotaskaの運用ルールを案内する
+    list: 仕様変更
+    status: done
+    priority: normal
+    sort_order: 920
+    tags:
+      - 開発管理
+      - CHG-165
+    due_date: '2026-12-19'
+    updated_at: '2026-12-19T09:24:09.836Z'
+  - id: T-0921
+    title: CHG-165-04 実装：既存プロジェクトで運用ルールを生成・更新できるようにする
+    list: 仕様変更
+    status: done
+    priority: normal
+    sort_order: 921
+    tags:
+      - 開発管理
+      - CHG-165
+    due_date: '2026-12-19'
+    updated_at: '2026-12-19T09:24:09.836Z'
+  - id: T-0922
+    title: CHG-165-05 検証：生成したひな形の読み込みと既存文書の保護をテストする
+    list: 仕様変更
+    status: done
+    priority: normal
+    sort_order: 922
+    tags:
+      - 開発管理
+      - CHG-165
+    due_date: '2026-12-19'
+    updated_at: '2026-12-19T09:24:09.836Z'
+  - id: T-0923
+    title: CHG-165-06 ユーザー確認：Codexへの自然文の依頼で親子タスクを登録する
+    list: 仕様変更
+    status: todo
+    priority: normal
+    sort_order: 923
+    tags:
+      - 開発管理
+      - CHG-165
+    due_date: null
+    updated_at: '2026-12-19T09:24:09.836Z'
+  - id: T-0924
+    title: 将来検討：Cotaskaのタスク操作用CLI・MCPの導入を比較する
+    list: 仕様変更
+    status: todo
+    priority: normal
+    sort_order: 924
+    tags:
+      - 開発管理
+      - CHG-165
+    due_date: null
+    updated_at: '2026-12-19T09:14:14.171Z'
 task_file_roots:
   - .
   - T-0001
@@ -10746,5 +10834,13 @@ task_file_roots:
   - T-0901
   - T-0902
   - T-0903
-next_task_id: 904
-last_updated: '2026-12-13T11:57:54.094Z'
+  - T-0917
+  - T-0918
+  - T-0919
+  - T-0920
+  - T-0921
+  - T-0922
+  - T-0923
+  - T-0924
+next_task_id: 925
+last_updated: '2026-12-19T09:28:11.756Z'

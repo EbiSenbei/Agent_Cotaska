@@ -4,6 +4,7 @@ const crypto = require("crypto");
 const YAML = require("js-yaml");
 const projectContext = require("./projectContext");
 const settingsService = require("./settingsService");
+const { generateGuides } = require("./projectGuides");
 
 const SCHEMA_VERSION = 1;
 let appDataDir = null;
@@ -72,7 +73,7 @@ function openProject(rootDir) {
   remember(project);
   return publicProject(project);
 }
-function createProject(rootDir, name) {
+function createProject(rootDir, name, guideOptions) {
   const root = projectContext.normalizeProjectRoot(rootDir);
   fs.mkdirSync(root, { recursive: true });
   ensureWritable(root);
@@ -89,7 +90,7 @@ function createProject(rootDir, name) {
   const project = projectContext.setCurrent(root, manifest);
   settingsService.initializeProjectSettings();
   remember(project);
-  return publicProject(project);
+  return { ...publicProject(project), guideResults: generateGuides(project, guideOptions) };
 }
 function listRecent() {
   return readRecent().projects.map((entry) => ({

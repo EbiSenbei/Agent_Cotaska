@@ -12,6 +12,7 @@ import SettingsPane from "./components/SettingsPane";
 import AiChatPane from "./components/AiChatPane";
 import OnboardingGuide from "./components/OnboardingGuide";
 import ProjectSelector from "./components/ProjectSelector";
+import ProjectGuidesDialog from "./components/ProjectGuidesDialog";
 import { useExitPresence } from "./hooks/useExitPresence";
 import { usePickup } from "./hooks/usePickup";
 import {
@@ -68,6 +69,7 @@ function App() {
   const [showPickupCompleted, setShowPickupCompleted] = useState(false);
   const pickupRowSelection = useRef(null);
   const [projectMenuOpen, setProjectMenuOpen] = useState(false);
+  const [guidesOpen, setGuidesOpen] = useState(false);
   const [tasks,         setTasks]         = useState([]);
   const [selectedTask,  setSelectedTask]  = useState(null);
   const [activeNav,     setActiveNav]     = useState("今日");
@@ -373,6 +375,7 @@ function App() {
     if (currentProjectId.current === opened.projectId && currentProjectSession.current === opened.projectSessionId) return;
     currentProjectId.current = opened.projectId;
     currentProjectSession.current = opened.projectSessionId;
+    setGuidesOpen(false);
     pickupRowSelection.current = null;
     setShowPickupCompleted(false);
     const isCurrent = projectReadGate.current.begin();
@@ -1148,7 +1151,9 @@ function App() {
   return (
     <div className="app-container">
       <button className="project-switcher-button" type="button" onClick={() => setProjectMenuOpen((value) => !value)} title={project?.path}>{project?.name || "プロジェクト"} ▾</button>
+      {guidesOpen && <ProjectGuidesDialog project={project} onClose={() => setGuidesOpen(false)} />}
       {projectMenuOpen && <div className="project-switcher-menu">
+        <button type="button" onClick={() => { setProjectMenuOpen(false); setGuidesOpen(true); }}>AIエージェント連携</button>
         <button type="button" onClick={async () => { const result = await window.cotaskaAPI.projects.createShortcut(); setProjectMenuOpen(false); if (!result?.ok && !result?.canceled) window.alert(result?.error); }}>ショートカットを作る</button>
         <button type="button" onClick={async () => { try { await flushTaskDrafts(); const result = await window.cotaskaAPI.projects.returnToSelector(); if (!result?.ok) throw new Error(result?.error || "切り替えられませんでした。"); taskReadGate.current.invalidate(); projectReadGate.current.invalidate(); currentProjectId.current = null; taskSnapshot.current = null; taskSettings.current = null; setSelectedTask(null); setProjectMenuOpen(false); setProject(null); setTasks([]); setLists([]); } catch (error) { window.alert(error.message); } }}>プロジェクト選択へ戻る</button>
       </div>}

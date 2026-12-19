@@ -1297,7 +1297,7 @@ async function flushProjectDrafts() {
   await require("./taskDraftFlush").flushWindowDrafts(ipcMain, [mainWindow, ...detailWindows.values()]);
 }
 
-async function activateProject(rootDir, create = false, name = "") {
+async function activateProject(rootDir, create = false, name = "", guideOptions) {
   const release = projectOperations.beginTransition();
   try {
     await flushProjectDrafts();
@@ -1305,11 +1305,13 @@ async function activateProject(rootDir, create = false, name = "") {
     await watcher.stopWatcher();
     reminderService.stop();
     aiService.closeAiService();
-    const project = create ? projectService.createProject(rootDir, name) : projectService.openProject(rootDir);
+    const { guideResults, ...project } = create
+      ? projectService.createProject(rootDir, name, guideOptions)
+      : projectService.openProject(rootDir);
     servicesReady = initializeServicesAfterWindowReady();
     await servicesReady;
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("project:changed", project);
-    return { ok: true, project };
+    return { ok: true, project, guideResults };
   } finally { release(); }
 }
 
@@ -1331,10 +1333,49 @@ ipcMain.handle("projects:chooseAndOpen", async () => {
   if (result.canceled || !result.filePaths[0]) return { ok: false, canceled: true };
   try { return await activateProject(result.filePaths[0]); } catch (err) { return { ok: false, error: err.message }; }
 });
-ipcMain.handle("projects:chooseAndCreate", async (_event, input = {}) => {
-  const result = await dialog.showOpenDialog({ title: "Cotaskaプロジェクトを作成", properties: ["openDirectory", "createDirectory"] });
+async function chooseGuideOptions(input = {}) {
+  const options = { rules: input.rules !== false, template: input.template !== false, append: input.append === true };
+  if (options.rules && input.link === true) {
+    const choice = await dialog.showOpenDialog(mainWindow, {
+      title: "開発ルートを選択（AGENTS.md に案内を追加）", properties: ["openDirectory"],
+    });
+    if (choice.canceled || !choice.filePaths[0]) return null;
+    options.developmentRoot = choice.filePaths[0];
+  }
+  return options;
+}
+
+ipcMain.handle("projects:generateGuides", async (event, input = {}) => {
+  try {
+    const project = projectContext.getCurrent();
+    if (event.sender !== mainWindow?.webContents || project.projectSessionId !== input.projectSessionId ||
+        projectOperations.isTransitioning()) throw new Error("プロジェクトを確認してください。");
+    const options = await chooseGuideOptions(input);
+    if (!options) return { ok: false, canceled: true };
+    if (projectContext.getCurrentOrNull() !== project || projectOperations.isTransitioning()) {
+      throw new Error("プロジェクトが切り替わりました。");
+    }
+    return { ok: true, guideResults: require("./projectGuides").generateGuides(project, options) };
+  } catch (err) { return { ok: false, error: err.message }; }
+});
+ipcMain.handle("projects:chooseAndCreate", async (event, input = {}) => {
+  if (event.sender !== mainWindow?.webContents) return { ok: false, error: "メイン画面で操作してください。" };
+  const result = await dialog.showOpenDialog(mainWindow, { title: "Cotaskaプロジェクトを作成", properties: ["openDirectory", "createDirectory"] });
   if (result.canceled || !result.filePaths[0]) return { ok: false, canceled: true };
-  try { return await activateProject(result.filePaths[0], true, input.name); } catch (err) { return { ok: false, error: err.message }; }
+  try {
+    const options = await chooseGuideOptions(input);
+    if (!options) return { ok: false, canceled: true };
+    const created = await activateProject(result.filePaths[0], true, input.name, options);
+    const failures = created.guideResults.filter(item => item.error);
+    if (failures.length) {
+      await dialog.showMessageBox(mainWindow, {
+        type: "warning", message: "プロジェクトを作成しました。一部の文書は変更していません。",
+        detail: failures.map(item => item.file + "\n" + item.error).join("\n\n") +
+          "\n\n左下のプロジェクトメニュー「AIエージェント連携」から再実行できます。",
+      });
+    }
+    return created;
+  } catch (err) { return { ok: false, error: err.message }; }
 });
 ipcMain.handle("projects:openRecent", async (_event, projectId) => {
   const entry = projectService.listRecent().find((x) => x.projectId === projectId);

@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from "react";
 import "../styles/project-selector.css";
+import ProjectGuidesDialog from "./ProjectGuidesDialog";
 
 export default function ProjectSelector({ onOpened }) {
   const [recent, setRecent] = useState([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [creating, setCreating] = useState(false);
   const refresh = async () => setRecent(await window.cotaskaAPI.projects.listRecent());
   useEffect(() => { refresh(); }, []);
   const run = async (action) => {
@@ -20,7 +22,7 @@ export default function ProjectSelector({ onOpened }) {
       {error && <div className="project-selector-error" role="alert">{error}</div>}
       <div className="project-selector-actions">
         <button disabled={busy} onClick={() => run(() => window.cotaskaAPI.projects.chooseAndOpen())}><b>既存プロジェクトを開く</b><span>project.yamlがある任意フォルダを選択</span></button>
-        <button disabled={busy} onClick={() => run(() => window.cotaskaAPI.projects.chooseAndCreate({ name: "cotaska" }))}><b>新しいプロジェクトを作成</b><span>指定フォルダ直下にCotaskaデータを作成</span></button>
+        <button disabled={busy} onClick={() => setCreating(true)}><b>新しいプロジェクトを作成</b><span>指定フォルダ直下にCotaskaデータを作成</span></button>
       </div>
       <button className="project-selector-migrate" disabled={busy} onClick={() => run(() => window.cotaskaAPI.projects.migrateLegacy())}>旧Cotaska Portableから移行</button>
       <div className="project-selector-heading"><h2>最近使ったプロジェクト</h2><span>最終利用順</span></div>
@@ -34,5 +36,6 @@ export default function ProjectSelector({ onOpened }) {
         </article>)}
       </div>
     </main>
+    {creating && <ProjectGuidesDialog onOpened={onOpened} onClose={() => setCreating(false)} />}
   </div>;
 }

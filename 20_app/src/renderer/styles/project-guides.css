@@ -1,0 +1,32 @@
+.project-guides {
+  width: min(490px, calc(100vw - 48px));
+  box-sizing: border-box;
+  max-height: 90vh;
+  margin: auto;
+  padding: 24px;
+  border: 0;
+  border-radius: 14px;
+  color: #243043;
+  background: white;
+  box-shadow: 0 18px 60px #162a4433;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.project-guides::backdrop { background: #162a4466; }
+.project-guides h2 { font-size: 19px; margin: 0; }
+.project-guides p, .project-guides small { display: block; color: #52647a; font-size: 12px; margin: 5px 0 0; }
+.project-guides fieldset { border: 0; margin: 20px 0 0; padding: 0; min-width: 0; }
+.project-guides legend { font-weight: 700; padding: 0; }
+.project-guides label { display: flex; align-items: flex-start; gap: 10px; padding: 12px 0; cursor: pointer; }
+.project-guides label + label { border-top: 1px solid #e6ebf0; }
+.project-guides label:has(:disabled) { opacity: .55; cursor: default; }
+.project-guides input { width: 16px; height: 16px; margin: 3px 0; flex: none; accent-color: #276ea5; }
+.project-guides ul { list-style: none; font-size: 12px; background: #f1f6fa; border-radius: 8px; padding: 10px; }
+.project-guides li + li { margin-top: 6px; }
+.project-guides [role="alert"], .project-guides .warning { color: #a23518; }
+.project-guides footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.project-guides button { border: 1px solid #c5d2df; color: #315f82; background: white; padding: 8px 14px; border-radius: 8px; }
+.project-guides button[type="submit"] { background: #24689b; color: white; border-color: transparent; }
+.project-guides button:disabled { opacity: .55; }
+.project-guides button:enabled:hover { filter: brightness(.94); }

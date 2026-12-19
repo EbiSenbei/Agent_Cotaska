@@ -114,6 +114,7 @@ contextBridge.exposeInMainWorld("cotaskaAPI", {
     listRecent: () => ipcRenderer.invoke("projects:listRecent"),
     chooseAndOpen: () => ipcRenderer.invoke("projects:chooseAndOpen"),
     chooseAndCreate: (input) => ipcRenderer.invoke("projects:chooseAndCreate", input),
+    generateGuides: (input) => ipcRenderer.invoke("projects:generateGuides", input),
     migrateLegacy: () => ipcRenderer.invoke("projects:migrateLegacy"),
     openRecent: (projectId) => ipcRenderer.invoke("projects:openRecent", projectId),
     removeRecent: (projectId) => ipcRenderer.invoke("projects:removeRecent", projectId),
