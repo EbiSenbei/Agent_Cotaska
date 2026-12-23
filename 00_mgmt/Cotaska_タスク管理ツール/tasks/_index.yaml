@@ -9865,18 +9865,18 @@ tasks:
       - 開発管理
       - CHG-164
     due_date: null
-    updated_at: '2026-12-13T07:24:11.703Z'
+    updated_at: '2026-12-23T11:15:00.000Z'
   - id: T-0902
     title: CHG-164-07 Electron内蔵Node.jsのセキュリティ更新を確認する
     list: 仕様変更
-    status: todo
+    status: done
     priority: normal
     sort_order: 902
     tags:
       - 開発管理
       - CHG-164
     due_date: null
-    updated_at: '2026-12-13T07:24:11.703Z'
+    updated_at: '2026-12-23T11:15:00.000Z'
   - id: T-0903
     title: Cotaska v0.5.7の版数更新・配布物生成・GitHub公開
     list: 開発管理
@@ -10079,14 +10079,14 @@ tasks:
   - id: T-0940
     title: Cotaska v0.5.8の配布物を再作成してGitHub Releasesを差し替える
     list: 開発管理
-    status: todo
+    status: done
     priority: normal
     sort_order: 940
     tags:
       - リリース
       - v0.5.8
     due_date: '2026-12-23'
-    updated_at: '2026-12-23T10:55:00.000Z'
+    updated_at: '2026-12-23T11:15:00.000Z'
 task_file_roots:
   - .
   - T-0001
@@ -10964,4 +10964,4 @@ task_file_roots:
   - T-0939
   - T-0940
 next_task_id: 941
-last_updated: '2026-12-23T10:55:00.000Z'
+last_updated: '2026-12-23T11:15:00.000Z'
