@@ -9976,6 +9976,51 @@ tasks:
       - CHG-165
     due_date: null
     updated_at: '2026-12-19T09:14:14.171Z'
+  - id: T-0931
+    title: 画面モック：タスク一覧のセクション別／区切りなしの切り替え案を確認する
+    list: 仕様変更
+    status: done
+    priority: normal
+    sort_order: 931
+    tags:
+      - CHG-166
+      - タスク一覧
+      - 画面モック
+    due_date: '2026-12-23'
+    updated_at: '2026-12-23T08:12:08.063Z'
+  - id: T-0932
+    title: CHG-166-01 設計：一覧の表示切り替えを設計書へ反映する
+    list: 仕様変更
+    status: done
+    priority: normal
+    sort_order: 932
+    tags:
+      - CHG-166
+      - タスク一覧
+    due_date: '2026-12-23'
+    updated_at: '2026-12-23T08:12:08.063Z'
+  - id: T-0933
+    title: CHG-166-02 実装・検証：一覧の表示切り替えを追加する
+    list: 仕様変更
+    status: done
+    priority: normal
+    sort_order: 933
+    tags:
+      - CHG-166
+      - タスク一覧
+    due_date: '2026-12-23'
+    updated_at: '2026-12-23T08:12:08.063Z'
+  - id: T-0934
+    title: CHG-166-03 ユーザー確認：一覧の表示切り替えを確認する
+    list: 仕様変更
+    status: todo
+    priority: normal
+    sort_order: 934
+    tags:
+      - CHG-166
+      - タスク一覧
+    due_date: null
+    updated_at: '2026-12-23T08:12:08.063Z'
 task_file_roots:
   - .
   - T-0001
@@ -10842,5 +10887,9 @@ task_file_roots:
   - T-0922
   - T-0923
   - T-0924
-next_task_id: 925
-last_updated: '2026-12-19T09:28:11.756Z'
+  - T-0931
+  - T-0932
+  - T-0933
+  - T-0934
+next_task_id: 935
+last_updated: '2026-12-23T08:12:08.063Z'

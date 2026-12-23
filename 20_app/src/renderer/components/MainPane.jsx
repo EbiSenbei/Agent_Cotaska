@@ -9,6 +9,10 @@ const PRIORITY = {
   high:   { label: "!!", cls: "priority-high"   },
   medium: { label: "!",  cls: "priority-medium" },
 };
+const LIST_LAYOUTS = [
+  { key: "section", label: "セクション別", icon: "M1 2h5M3 5h10M1 9h5M3 12h10" },
+  { key: "flat", label: "区切りなし", icon: "M1 2h12M1 5.3h12M1 8.6h12M1 12h12" },
+];
 const QUICK_ADD_PRIORITY_LABELS = { high: "高", medium: "中", normal: "低" };
 const MAX_TASK_TREE_DEPTH = 5;
 const VIRTUALIZE_THRESHOLD = 120;
@@ -121,6 +125,7 @@ function normalizeListName(list) {
  *   viewTitle        : string
  *   tasks            : Task[]               — 表示するタスク（フラット）
  *   sections         : { label, tasks }[] | null — セクション表示（今日・次の7日間）
+ *   flatTasks        : Task[] | null        — 区切りなし表示のタスク（CHG-166）
  *   selectedTaskId   : number | null
  *   isTrashed        : boolean          — ゴミ箱ビューかどうか
  *   isCompleted      : boolean          — 完了ビューかどうか
@@ -140,6 +145,7 @@ function MainPane({
   completedHasMore = false, completedSectionHasMore = false, onLoadMoreCompleted,
   isSearchMode, onSearchChange, searchSort = { key: "id", direction: "asc" }, onSearchSortChange,
   listSort = { key: "order", direction: "asc" }, onListSortChange, showListSort = false,
+  listLayout = "section", onListLayoutChange, flatTasks = null, showFlatCompleted = false, onShowFlatCompleted,
   onTaskClick, onTaskDoubleClick, onAddTask, onAddSubtask, onToggleComplete,
   onTrashTask, onRestoreTask, onDeleteTask, onBulkRestoreTasks, onBulkDeleteTasks, onDuplicateTask, onSetTaskList, onSetTaskDue,
   onReorderTask,
@@ -373,7 +379,7 @@ function MainPane({
     if (!el) return;
     el.scrollTop = 0;
     setTaskListScrollTop(0);
-  }, [viewTitle, isSearchMode, searchSort.key, searchSort.direction, listSort.key, listSort.direction]);
+  }, [viewTitle, isSearchMode, searchSort.key, searchSort.direction, listSort.key, listSort.direction, listLayout]);
 
   useEffect(() => {
     if (!contextMenu) return;
@@ -514,6 +520,8 @@ function MainPane({
     const isSubtask = depth > 1;
     const isHierarchyWarning = Boolean(task.hierarchyWarning);
     const canDragTask = dragEnabled && (isPickupMode || (!task.hierarchyOverLimit && !task.hierarchyCycle)) && task.status !== "done" && !isInvalid;
+    // 完了タスクは並び順の再採番対象外のため、混在表示ではドロップ先にしない
+    const canDropOnTask = dragEnabled && !isInvalid && (!isPickupMode || canDragTask) && !(flatTasks && task.status === "done");
     const showPickupMark = !isTrashed && !isInvalid && pickup?.pickedIds.has(task.id);
     const rowClassName = [
       "task-row",
@@ -555,7 +563,7 @@ function MainPane({
           resetDragState();
         }}
         onDragOver={(e) => {
-          if (isInvalid || !dragEnabled || !draggingTaskId || draggingTaskId === task.id || (isPickupMode && !canDragTask)) return;
+          if (!canDropOnTask || !draggingTaskId || draggingTaskId === task.id) return;
           e.preventDefault();
           e.stopPropagation();
           e.dataTransfer.dropEffect = "move";
@@ -567,7 +575,7 @@ function MainPane({
           if (dropTarget?.taskId === task.id) setDropTarget(null);
         }}
         onDrop={async (e) => {
-          if (isInvalid || !dragEnabled || (isPickupMode && (!canDragTask || !pickupDragAction.current))) return;
+          if (!canDropOnTask || (isPickupMode && !pickupDragAction.current)) return;
           e.preventDefault();
           e.stopPropagation();
           const draggedTaskId = e.dataTransfer.getData("text/plain") || draggingTaskId;
@@ -793,6 +801,30 @@ function MainPane({
     </>
   );
 
+  // CHG-166: 区切りなし表示。移動しても日付・進捗は変更しない
+  const renderFlatLayout = () => (
+    <>
+      <div className="flat-list-heading">
+        <span>{flatTasks.length}件</span>
+        {completedSectionTasks.length > 0 && (
+          <label>
+            <input type="checkbox" checked={showFlatCompleted} onChange={(event) => onShowFlatCompleted?.(event.target.checked)} />
+            完了も表示
+          </label>
+        )}
+      </div>
+      {flatTasks.length === 0 && <div className="task-empty">タスクがありません</div>}
+      {renderTaskTree(flatTasks, { type: "flat", label: viewTitle })}
+      {showFlatCompleted && completedSectionHasMore && (
+        <div className="task-load-more">
+          <button type="button" className="task-load-more-btn" onClick={() => onLoadMoreCompleted?.()}>
+            完了タスクをさらに読み込む
+          </button>
+        </div>
+      )}
+    </>
+  );
+
   const renderProgressSections = () => {
     const totalCount = progressSections.reduce((s, sec) => s + sec.tasks.length, 0);
     return (
@@ -949,6 +981,23 @@ function MainPane({
                   <input type="checkbox" checked={showPickupCompleted} onChange={event => onShowPickupCompleted(event.target.checked)} />
                   完了済みを表示
                 </label>
+              )}
+              {showListSort && (
+                <div className="list-layout" role="group" aria-label="一覧の表示方法">
+                  {LIST_LAYOUTS.map(({ key, label, icon }) => (
+                    <button
+                      key={key}
+                      type="button"
+                      title={label}
+                      aria-label={label}
+                      aria-pressed={listLayout === key}
+                      onClick={() => onListLayoutChange?.(key)}
+                    >
+                      <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d={icon} /></svg>
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                </div>
               )}
               {showListSort && (
                 <div className="list-sort">
@@ -1109,14 +1158,14 @@ function MainPane({
               )}
             </>}
           </>
-        ) : sections ? (
+        ) : flatTasks ? renderFlatLayout() : sections ? (
           <>
             {renderSections()}
             {progressSections && progressSections.length > 0 && renderProgressSections()}
           </>
         ) : (progressSections ? renderProgressSections() : renderFlatList())}
         {/* CHG-011: 完了セクション */}
-        {!isPickupMode && !isTrashed && !isCompleted && completedSectionTasks.length > 0 && (
+        {!isPickupMode && !flatTasks && !isTrashed && !isCompleted && completedSectionTasks.length > 0 && (
           <>
             <div
               className="section-header section-header--completed"

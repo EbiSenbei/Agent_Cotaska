@@ -30,6 +30,7 @@ import {
   isActiveDateTask,
   sortByTaskOrder,
   sortDisplayTasks,
+  buildFlatTasks,
   toFileTaskPayload,
 } from "./lib/taskViewModel";
 
@@ -96,6 +97,10 @@ function App() {
   const [searchResults, setSearchResults] = useState([]);
   const [searchSort, setSearchSort] = useState({ key: "id", direction: "asc" });
   const [listSort, setListSort] = useState({ key: "order", direction: "asc" });
+  const [listLayout, setListLayout] = useState(() => (
+    window.localStorage?.getItem("cotaska.taskListLayout") === "flat" ? "flat" : "section"
+  ));
+  const [showFlatCompleted, setShowFlatCompleted] = useState(false);
   const [tags, setTags] = useState([]);
   const [trashConfirm, setTrashConfirm] = useState(null);
   const trashConfirmPresence = useExitPresence(trashConfirm);
@@ -267,6 +272,10 @@ function App() {
   }, [detailWidth]);
 
   useEffect(() => {
+    window.localStorage?.setItem("cotaska.taskListLayout", listLayout);
+  }, [listLayout]);
+
+  useEffect(() => {
     if (!selectedTask) setDetailPaneExpanded(false);
   }, [selectedTask]);
 
@@ -378,6 +387,7 @@ function App() {
     setGuidesOpen(false);
     pickupRowSelection.current = null;
     setShowPickupCompleted(false);
+    setShowFlatCompleted(false);
     const isCurrent = projectReadGate.current.begin();
     taskReadGate.current.invalidate();
     taskSnapshot.current = null;
@@ -1123,6 +1133,16 @@ function App() {
     if (progressSections.length === 0) progressSections = null;
   }
 
+  const flatTasks = useProgressSections && !isPickupMode && listLayout === "flat"
+    ? buildFlatTasks(
+        visibleTasks,
+        // 完了だけで取得した一覧は親の情報を持たないため、階層計算済みの同じタスクに置き換える
+        completedSectionTasks.map((task) => tasks.find((item) => item.id === task.id) ?? task),
+        showFlatCompleted,
+        listSort
+      )
+    : null;
+
   if (project === null) return <ProjectSelector onOpened={openProjectView} />;
 
   if (initialLoading || project === undefined) {
@@ -1270,6 +1290,11 @@ function App() {
           onSearchSortChange={setSearchSort}
           listSort={listSort}
           onListSortChange={setListSort}
+          listLayout={listLayout}
+          onListLayoutChange={setListLayout}
+          flatTasks={flatTasks}
+          showFlatCompleted={showFlatCompleted}
+          onShowFlatCompleted={setShowFlatCompleted}
           showListSort={!isPickupMode && !isSearchMode && activeNav !== "ゴミ箱" && activeNav !== "完了"}
         />
       )}

@@ -224,6 +224,11 @@ function sortDisplayTasks(arr, sortState) {
   });
 }
 
+// CHG-166: 区切りなし表示。セクションに分けず、選択中の並び順で1つの一覧にする
+function buildFlatTasks(openTasks, completedTasks, showCompleted, sortState) {
+  return sortDisplayTasks(showCompleted ? [...openTasks, ...completedTasks] : openTasks, sortState);
+}
+
 const FIXED_VIEWS = new Set(["すべて", "今日", "明日", "次の7日間", "仕掛", "保留", "完了", "ゴミ箱", "受信トレイ", "リストなし"]);
 
 /**
@@ -282,6 +287,7 @@ export {
   addDays,
   sortByTaskOrder,
   sortDisplayTasks,
+  buildFlatTasks,
   FIXED_VIEWS,
   buildSections,
 };
