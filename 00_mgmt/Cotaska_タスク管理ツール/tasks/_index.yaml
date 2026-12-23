@@ -10021,6 +10021,17 @@ tasks:
       - タスク一覧
     due_date: null
     updated_at: '2026-12-23T08:12:08.063Z'
+  - id: T-0935
+    title: Cotaska v0.5.8の版数更新・配布物生成・GitHub公開
+    list: 開発管理
+    status: todo
+    priority: normal
+    sort_order: 935
+    tags:
+      - リリース
+      - v0.5.8
+    due_date: '2026-12-23'
+    updated_at: '2026-12-23T09:36:31.148Z'
 task_file_roots:
   - .
   - T-0001
@@ -10891,5 +10902,6 @@ task_file_roots:
   - T-0932
   - T-0933
   - T-0934
-next_task_id: 935
-last_updated: '2026-12-23T08:12:08.063Z'
+  - T-0935
+next_task_id: 936
+last_updated: '2026-12-23T09:36:31.148Z'
