@@ -10032,6 +10032,61 @@ tasks:
       - v0.5.8
     due_date: '2026-12-23'
     updated_at: '2026-12-23T09:48:25.999Z'
+  - id: T-0936
+    title: CHG-167 Cotaska依存部品の一式更新
+    list: 仕様変更
+    status: todo
+    priority: normal
+    sort_order: 936
+    tags:
+      - 開発管理
+      - CHG-167
+    due_date: '2026-12-23'
+    updated_at: '2026-12-23T10:55:00.000Z'
+  - id: T-0937
+    title: CHG-167-01 設計：依存構成を設計資料へ反映する
+    list: 仕様変更
+    status: done
+    priority: normal
+    sort_order: 937
+    tags:
+      - 開発管理
+      - CHG-167
+    due_date: '2026-12-23'
+    updated_at: '2026-12-23T10:55:00.000Z'
+  - id: T-0938
+    title: CHG-167-02 実装・検証：依存部品を更新して回帰確認する
+    list: 仕様変更
+    status: done
+    priority: normal
+    sort_order: 938
+    tags:
+      - 開発管理
+      - CHG-167
+    due_date: '2026-12-23'
+    updated_at: '2026-12-23T10:55:00.000Z'
+  - id: T-0939
+    title: CHG-167-03 利用者確認：更新後のアプリを確認する
+    list: 仕様変更
+    status: todo
+    priority: normal
+    sort_order: 939
+    tags:
+      - 開発管理
+      - CHG-167
+    due_date: null
+    updated_at: '2026-12-23T10:55:00.000Z'
+  - id: T-0940
+    title: Cotaska v0.5.8の配布物を再作成してGitHub Releasesを差し替える
+    list: 開発管理
+    status: todo
+    priority: normal
+    sort_order: 940
+    tags:
+      - リリース
+      - v0.5.8
+    due_date: '2026-12-23'
+    updated_at: '2026-12-23T10:55:00.000Z'
 task_file_roots:
   - .
   - T-0001
@@ -10903,5 +10958,10 @@ task_file_roots:
   - T-0933
   - T-0934
   - T-0935
-next_task_id: 936
-last_updated: '2026-12-23T09:48:25.999Z'
+  - T-0936
+  - T-0937
+  - T-0938
+  - T-0939
+  - T-0940
+next_task_id: 941
+last_updated: '2026-12-23T10:55:00.000Z'
