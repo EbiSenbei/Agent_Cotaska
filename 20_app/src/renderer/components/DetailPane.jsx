@@ -1138,6 +1138,7 @@ function DetailPaneBody({
               style={detailContentFontStyle}
               value={contentText}
               placeholder="メモを入力..."
+              wrap="off"
               readOnly={isInvalid || pastingImage}
               spellCheck={false}
               title={hoveredEditorUrl ? EDITOR_LINK_TOOLTIP : ""}

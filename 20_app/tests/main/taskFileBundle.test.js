@@ -80,6 +80,22 @@ test('new tasks, attachment Markdown exclusion, safe names, removal and restore'
   expect(attachments.list(task.id).files.some((file) => file.name === '.env.example')).toBe(true);
 });
 
+test('タスク本文を保存して再読込しても入力した改行をそのまま保持する', () => {
+  const task = tasks.addTask({ title: '本文の保存' });
+  const file = tasks.getTaskFilePath(task.id);
+  for (const content of ['一文だけ入力する。', '一行目\n二行目', '末尾の改行を保持\n\n', '---\n水平線', '']) {
+    tasks.updateTask(task.id, { content });
+    tasks.rebuildCache();
+    expect(tasks.getTaskById(task.id).content).toBe(content);
+  }
+
+  fs.writeFileSync(file, '---\nid: ' + task.id + '\ntitle: 既存タスク\n---\n以前の本文\n');
+  tasks.rebuildCache();
+  tasks.updateTask(task.id, { title: 'タイトルだけ更新' });
+  tasks.rebuildCache();
+  expect(tasks.getTaskById(task.id).content).toBe('以前の本文\n');
+});
+
 test('legacy task stays readable and moves only when adding an attachment', async () => {
   const file = path.join(root, 'tasks/T-0020.md');
   fs.writeFileSync(file, '---\nid: T-0020\ntitle: 旧形式\nstatus: todo\ndelete_flag: 0\n---\n本文\n');

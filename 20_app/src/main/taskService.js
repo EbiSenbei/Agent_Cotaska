@@ -1283,8 +1283,9 @@ function writeTaskFile(task) {
   delete frontmatter.task_file_path;
   delete frontmatter.progress;
 
-  // gray-matter で frontmatter + content を生成
-  const markdown = matter.stringify(task.content || '', frontmatter);
+  // gray-matter が空の本文に加える改行を除き、入力された本文をそのまま連結する。
+  const header = matter.stringify('', frontmatter).slice(0, -1);
+  const markdown = header + (task.content || '');
 
   fs.writeFileSync(filePath, markdown, 'utf-8');
 }
