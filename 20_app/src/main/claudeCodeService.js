@@ -1,4 +1,5 @@
 const { resolveExecutionSettings } = require("./aiReasoning");
+const { forceClaudeBedrock } = require("./claudeAuthPolicy");
 // Claude Code 連携（@anthropic-ai/claude-agent-sdk）。
 // codexSdkService と同一シグネチャ・同一返却スキーマを実装する共通インターフェース。
 // 認証は2系統: local（ローカルサブスク・個人利用限定） / bedrock（AWS・配布可）。
@@ -99,15 +100,6 @@ function sandboxToPermissionMode(sandboxMode) {
   }
 }
 
-// 配布ビルド（app.isPackaged）ではローカルサブスク認証を禁止し、bedrock に矯正する。
-function resolveAuthMode(claudeSettings) {
-  const configured = claudeSettings.authMode === "bedrock" ? "bedrock" : "local";
-  let isPackaged = false;
-  try { isPackaged = Boolean(app?.isPackaged); } catch (_e) { isPackaged = false; }
-  if (isPackaged && configured === "local") return "bedrock";
-  return configured;
-}
-
 // 認証モードに応じて SDK 実行用の環境変数を組み立てる。
 // local: 追加注入なし（~/.claude の認証を利用）。
 // bedrock: CLAUDE_CODE_USE_BEDROCK=1 + AWS_PROFILE + AWS_REGION。
@@ -119,8 +111,12 @@ function buildClaudeEnv(authMode, claudeSettings) {
     if (bedrock.awsProfile) env.AWS_PROFILE = String(bedrock.awsProfile);
     if (bedrock.region) env.AWS_REGION = String(bedrock.region);
   } else {
-    // ローカルサブスク認証時は Bedrock 用変数を除去して確実にサブスク経路を使う。
-    delete env.CLAUDE_CODE_USE_BEDROCK;
+    // Claude Code自身に保存されているログインを利用する。
+    for (const key of Object.keys(env)) {
+      if (/^(CLAUDE_CODE_USE_(BEDROCK|VERTEX|FOUNDRY|ANTHROPIC_AWS|ANTHROPIC_GOOGLE_CLOUD|GATEWAY|GATEWAY_AUTH|MANTLE)|ANTHROPIC_(API_KEY|AUTH_TOKEN|BASE_URL)|CLAUDE_CODE_OAUTH_TOKEN)$/i.test(key)) {
+        delete env[key];
+      }
+    }
   }
   return env;
 }
@@ -287,7 +283,7 @@ async function checkAuthStatus() {
   }
 
   const { aiChat, claude } = getClaudeSettings();
-  const authMode = resolveAuthMode(claude);
+  const authMode = forceClaudeBedrock || claude.authMode === "bedrock" ? "bedrock" : "local";
 
   if (authMode === "bedrock") {
     const bedrock = claude.bedrock || {};
@@ -306,30 +302,21 @@ async function checkAuthStatus() {
 
   // 軽いテストクエリで実際に到達可能か確認する。
   try {
-    const env = buildClaudeEnv(authMode, claude);
-    const prevEnv = applyEnv(env);
-    try {
-      const pathToClaudeCodeExecutable = resolveClaudeExecutablePath();
-      const q = sdk.query({
-        prompt: "ping",
-        options: {
-          cwd: process.cwd(),
-          permissionMode: "plan",
-          maxTurns: 1,
-          model: resolveEffectiveModel(authMode, claude),
-          ...(pathToClaudeCodeExecutable ? { pathToClaudeCodeExecutable } : {}),
-        },
-      });
-      let gotResult = false;
-      let isError = false;
-      for await (const message of q) {
-        if (message.type === "result") {
-          gotResult = true;
-          isError = Boolean(message.is_error);
-          break;
-        }
-      }
-      if (gotResult && !isError) {
+    const pathToClaudeCodeExecutable = resolveClaudeExecutablePath();
+    const q = sdk.query({
+      prompt: "ping",
+      options: {
+        cwd: process.cwd(),
+        permissionMode: "plan",
+        env: buildClaudeEnv(authMode, claude),
+        maxTurns: 1,
+        model: resolveEffectiveModel(authMode, claude),
+        ...(pathToClaudeCodeExecutable ? { pathToClaudeCodeExecutable } : {}),
+      },
+    });
+    for await (const message of q) {
+      if (message.type === "result") {
+        if (message.is_error) break;
         return sanitizeAuthStatusResult({
           status: "available",
           message: authMode === "bedrock"
@@ -338,14 +325,14 @@ async function checkAuthStatus() {
           needsLogin: false,
         });
       }
-      return sanitizeAuthStatusResult({
-        status: "expired_possible",
-        message: "Claude Code の応答を確認できませんでした。認証状態またはBedrock設定を確認してください。",
-        needsLogin: true,
-      });
-    } finally {
-      restoreEnv(prevEnv);
     }
+    return sanitizeAuthStatusResult({
+      status: "expired_possible",
+      message: authMode === "bedrock"
+        ? "Claude Code の応答を確認できませんでした。Bedrock設定を確認してください。"
+        : "Claude Code の応答を確認できませんでした。ターミナルで claude のログイン状態を確認してください。",
+      needsLogin: true,
+    });
   } catch (err) {
     const message = err?.message || String(err);
     const status = isAuthRelatedErrorMessage(message) ? "login_required" : "error";
@@ -361,28 +348,9 @@ async function checkAuthStatus() {
   }
 }
 
-// process.env へ一時的に環境変数を適用し、元の値を返す（restoreEnv で復元）。
-function applyEnv(env) {
-  const keys = ["CLAUDE_CODE_USE_BEDROCK", "AWS_PROFILE", "AWS_REGION"];
-  const prev = {};
-  keys.forEach((k) => { prev[k] = process.env[k]; });
-  keys.forEach((k) => {
-    if (env[k] === undefined) delete process.env[k];
-    else process.env[k] = env[k];
-  });
-  return prev;
-}
-
-function restoreEnv(prev) {
-  Object.keys(prev).forEach((k) => {
-    if (prev[k] === undefined) delete process.env[k];
-    else process.env[k] = prev[k];
-  });
-}
-
 async function sendMessage(input = {}) {
   const { aiChat: settings, claude: savedClaudeSettings } = getClaudeSettings();
-  const execution = resolveExecutionSettings(settings, input, "claude", Boolean(app?.isPackaged));
+  const execution = resolveExecutionSettings(settings, input, "claude", forceClaudeBedrock);
   const claudeSettings = { ...savedClaudeSettings, authMode: execution.authMode, bedrock: execution.bedrock };
   const startedAt = Date.now();
   await aiService.openAiService();
@@ -413,7 +381,7 @@ async function sendMessage(input = {}) {
   }
 
   const workdir = resolveRequiredWorkdir(input.workdir || settings.workdir);
-  const authMode = resolveAuthMode(claudeSettings);
+  const authMode = execution.authMode;
   const permissionMode = normalizePermissionMode(
     sandboxToPermissionMode(input.sandboxMode || input.sandbox_mode || input.sandbox) || claudeSettings.permissionMode,
     claudeSettings.permissionMode,
@@ -477,8 +445,6 @@ async function sendMessage(input = {}) {
     reference_files: referenceContext.usedCount,
   });
 
-  const env = buildClaudeEnv(authMode, claudeSettings);
-  const prevEnv = applyEnv(env);
   try {
     const sdk = await loadClaudeSdk();
     const sdkLoadedAt = Date.now();
@@ -498,6 +464,7 @@ async function sendMessage(input = {}) {
         options: {
           cwd: workdir,
           permissionMode,
+          env: buildClaudeEnv(authMode, claudeSettings),
           model,
           ...(execution.sdkEffort ? { effort: execution.sdkEffort } : {}),
           maxTurns: Number(input.maxTurns || 20),
@@ -693,7 +660,6 @@ async function sendMessage(input = {}) {
     };
   } finally {
     require("./aiClipboardImages").restoreFailedImageReferences(aiService, thread.thread_id, run.run_id, attachedReferences);
-    restoreEnv(prevEnv);
     if (requestId) {
       activeRequests.delete(requestId);
     }

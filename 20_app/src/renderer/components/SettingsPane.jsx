@@ -137,6 +137,7 @@ function SettingsPane({ focusRequest, onOpenGuide, onProjectNameSaved }) {
   const [activeTab, setActiveTab] = useState("app-info");
   const [appInfo, setAppInfo] = useState(DEFAULT_APP_INFO);
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  const [forceClaudeBedrock, setForceClaudeBedrock] = useState(false);
   const [settingsPath, setSettingsPath] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
@@ -229,6 +230,7 @@ function SettingsPane({ focusRequest, onOpenGuide, onProjectNameSaved }) {
     const result = await window.cotaskaAPI?.settings?.get?.();
     if (result?.settings) {
       const normalized = normalizeSettings(result.settings);
+      setForceClaudeBedrock(result.forceClaudeBedrock === true);
       setSettings(normalized);
       window.localStorage?.setItem("cotaska.detailContentFontSize", String(normalized.detailTextSize));
     }
@@ -998,17 +1000,13 @@ function SettingsPane({ focusRequest, onOpenGuide, onProjectNameSaved }) {
                             aria-label="Claude認証方式"
                             onChange={(e) => updateSettingState({ aiChat: { claude: { authMode: e.target.value } } })}
                           >
-                            <option value="local">ローカルサブスク認証（個人利用）</option>
+                            <option value="local" disabled={forceClaudeBedrock}>ローカルサブスク認証（個人利用）</option>
                             <option value="bedrock">クラウドプロバイダ（Amazon Bedrock）</option>
                           </select>
-                          <div className="settings-help-text">
-                            ローカル: ~/.claude のログインを利用（個人利用限定・配布不可）。Bedrock: AWS資格情報で利用（配布可・従量課金）。
+                          <div className="settings-help-text">{forceClaudeBedrock
+                            ? "配布版のClaudeはAmazon Bedrockを使用します（AWSの従量課金）。"
+                            : "ローカルサブスク認証は、このPCでログイン済みのClaude Codeを利用します。BedrockはAWS資格情報で利用します（従量課金）。"}
                           </div>
-                          {settings.aiChat.claude.authMode === "local" && (
-                            <div className="settings-message settings-message--error" style={{ marginTop: 8 }}>
-                              ⚠ ローカルサブスク認証は個人利用限定です。配布ビルドでは選択できません（Bedrockのみ）。
-                            </div>
-                          )}
                         </td>
                       </tr>
                       <tr>

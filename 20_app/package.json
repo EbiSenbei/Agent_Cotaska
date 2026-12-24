@@ -13,6 +13,8 @@
     "dist:portable": "npm run build && electron-builder --win portable --publish never",
     "dist:installer": "npm run build && electron-builder --win nsis --x64 --publish never",
     "dist:dir": "npm run build && electron-builder --win dir --publish never",
+    "dist:personal": "npm run build && electron-builder --win dir --x64 --publish never --config.directories.output=release/personal --config.extraMetadata.cotaskaPersonalBuild=true",
+    "dist:personal:installer": "npm run build && electron-builder --win nsis --x64 --publish never --config scripts/personal-installer.cjs",
     "test": "vitest run --config vite.config.mjs",
     "test:ai-parallel": "node scripts/test-ai-chat-parallel.mjs",
     "test:ai-waiting": "node scripts/test-ai-chat-parallel.mjs --waiting",

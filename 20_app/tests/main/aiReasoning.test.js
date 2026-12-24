@@ -13,8 +13,17 @@ describe("CHG-154 reasoning execution policy", () => {
   test("packaged UI uses effective Bedrock model support without mutating stored settings", () => {
     const saved = { settings: { aiChat: { claude: { authMode: "local", model: "opus", reasoningEffort: "high", bedrock: { modelId: "unknown" } } } } };
     expect(withRuntimeAuth(saved, false)).toBe(saved);
-    expect(withRuntimeAuth(saved, true).settings.aiChat.claude).toMatchObject({ authMode: "bedrock", reasoningEffort: "auto" });
+    const distribution = withRuntimeAuth(saved, true);
+    expect(distribution.forceClaudeBedrock).toBe(true);
+    expect(distribution.settings.aiChat.claude).toMatchObject({ authMode: "bedrock", reasoningEffort: "auto" });
     expect(saved.settings.aiChat.claude.authMode).toBe("local");
+  });
+  test("a queued local Claude request can only use local auth when the build allows it", () => {
+    const executionSettings = { authMode: "local", model: "opus", bedrock: { modelId: "us.anthropic.claude-sonnet-4-6" } };
+    expect(resolveExecutionSettings({}, { executionSettings }, "claude", false))
+      .toMatchObject({ authMode: "local", model: "opus" });
+    expect(resolveExecutionSettings({}, { executionSettings }, "claude", true))
+      .toMatchObject({ authMode: "bedrock", model: executionSettings.bedrock.modelId });
   });
   test("known models only, Bedrock uses actual ID rather than aliases", () => {
     expect(supportedEfforts("codex", "gpt-6.1-sol")).toEqual(["low", "medium", "high"]);

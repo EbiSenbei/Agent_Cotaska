@@ -27,6 +27,7 @@ const aiService = require("./aiService");
 const codexSdkService = require("./codexSdkService");
 const aiProviderRegistry = require("./aiProviderRegistry");
 const { withRuntimeAuth } = require("./aiReasoning");
+const { cotaskaPersonalBuild, forceClaudeBedrock } = require("./claudeAuthPolicy");
 const logger     = require("./logger");
 const appLogger  = require("./appLogger");
 earlyStartupLogger.setSecondaryLogger(appLogger);
@@ -76,7 +77,7 @@ let updaterState = {
   checksum: null,
 };
 const APP_DISPLAY_NAME = "Cotaska";
-const APP_USER_MODEL_ID_BASE = "com.cotaska.app";
+const APP_USER_MODEL_ID_BASE = cotaskaPersonalBuild ? "com.cotaska.personal" : "com.cotaska.app";
 const APP_USER_MODEL_ID_REVISION = "v3";
 const WINDOWS_TOAST_ACTIVATOR_CLSID = "{9B25AF9E-88B9-4F5E-9E9A-B70AA75B7E07}";
 
@@ -994,7 +995,7 @@ function publishUpdaterState(patch) {
 }
 
 function setupAutoUpdater() {
-  if (!app.isPackaged || isCotaskaPortableRuntime()) return;
+  if (!app.isPackaged || cotaskaPersonalBuild || isCotaskaPortableRuntime()) return;
   // electron-builderがresources/app-update.ymlへ埋め込むGitHub providerを使用する。
   // 最新版確認APIのURLをgeneric feedへ変換するとGitHub APIをlatest.ymlとして扱ってしまうため、上書きしない。
   autoUpdater.autoDownload = false;
@@ -1008,17 +1009,20 @@ function setupAutoUpdater() {
 }
 
 async function checkAutoUpdate() {
+  if (cotaskaPersonalBuild) return publishUpdaterState({ status: "unsupported", message: "個人用ビルドの更新には再ビルドが必要です。", hasUpdate: false });
   if (isCotaskaPortableRuntime()) return checkPortableUpdate();
   if (!app.isPackaged) return publishUpdaterState({ status: "unsupported", message: "開発実行中のため更新できません。", hasUpdate: false });
   try { await autoUpdater.checkForUpdates(); return updaterState; } catch (err) { return publishUpdaterState({ status: "error", message: err.message, hasUpdate: false }); }
 }
 
 async function downloadAutoUpdate() {
+  if (cotaskaPersonalBuild) return checkAutoUpdate();
   if (isCotaskaPortableRuntime()) return downloadPortableUpdate();
   try { await autoUpdater.downloadUpdate(); return updaterState; } catch (err) { return publishUpdaterState({ status: "error", message: err.message, downloaded: false }); }
 }
 
 function installAutoUpdate() {
+  if (cotaskaPersonalBuild) return checkAutoUpdate();
   if (isCotaskaPortableRuntime()) return installPortableUpdate();
   if (!updaterState.downloaded) return publishUpdaterState({ status: "available", message: "先に更新をダウンロードしてください。" });
   publishUpdaterState({ status: "installing", message: "Cotaskaを終了して更新します。" });
@@ -1206,6 +1210,11 @@ const appInstanceName = app.isPackaged
   ? `${APP_DISPLAY_NAME}${smokeInstanceId ? `-Smoke-${smokeInstanceId}` : ""}`
   : `${APP_DISPLAY_NAME}-Dev-${instanceHash}`;
 app.setName(appInstanceName);
+if (app.isPackaged && cotaskaPersonalBuild) {
+  const userData = path.join(app.getPath("appData"), appInstanceName);
+  fs.mkdirSync(userData, { recursive: true });
+  app.setPath("userData", userData);
+}
 earlyStartupLogger.configureLogDir(path.join(app.getPath("userData"), "logs"));
 earlyStartupLogger.logInfo("Application identity configured", {
   appName: app.getName(),
@@ -1470,11 +1479,11 @@ ipcMain.handle("updates:download", async () => downloadAutoUpdate());
 
 ipcMain.handle("updates:install", async () => installAutoUpdate());
 
-ipcMain.handle("settings:get", async () => withRuntimeAuth(settingsService.getSettings(), app.isPackaged));
+ipcMain.handle("settings:get", async () => withRuntimeAuth(settingsService.getSettings(), forceClaudeBedrock));
 
 ipcMain.handle("settings:update", async (_e, patch) => {
   try {
-    const result = withRuntimeAuth(settingsService.updateSettings(patch), app.isPackaged);
+    const result = withRuntimeAuth(settingsService.updateSettings(patch), forceClaudeBedrock);
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.setTitle(formatWindowTitle(result.settings.displayName));
     }

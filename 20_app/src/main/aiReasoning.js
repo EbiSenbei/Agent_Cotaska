@@ -33,11 +33,11 @@ function resolveExecutionSettings(aiChat, input = {}, provider, forceBedrock = f
   };
 }
 
-function withRuntimeAuth(result, isPackaged) {
-  if (!isPackaged || !result?.settings?.aiChat) return result;
+function withRuntimeAuth(result, forceBedrock) {
+  if (!forceBedrock || !result?.settings?.aiChat) return result;
   const aiChat = result.settings.aiChat;
   const claude = aiChat.claude || {};
-  return { ...result, settings: { ...result.settings, aiChat: { ...aiChat, claude: {
+  return { ...result, forceClaudeBedrock: true, settings: { ...result.settings, aiChat: { ...aiChat, claude: {
     ...claude, authMode: "bedrock",
     reasoningEffort: normalizeEffort("claude", claude.bedrock?.modelId, claude.reasoningEffort, "bedrock"),
   } } } };
