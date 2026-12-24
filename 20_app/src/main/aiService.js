@@ -174,6 +174,9 @@ function migrate() {
   if (!threadColumns.includes("last_read_at")) {
     run("ALTER TABLE ai_threads ADD COLUMN last_read_at TEXT");
   }
+  if (!threadColumns.includes("claude_session_id")) {
+    run("ALTER TABLE ai_threads ADD COLUMN claude_session_id TEXT");
+  }
   run(`
     CREATE TABLE IF NOT EXISTS ai_thread_references (
       reference_id TEXT PRIMARY KEY,
@@ -239,6 +242,10 @@ function migrate() {
       FOREIGN KEY(thread_id) REFERENCES ai_threads(thread_id) ON DELETE CASCADE
     );
   `);
+  const runColumns = query("PRAGMA table_info(ai_runs)").map((column) => column.name);
+  if (!runColumns.includes("claude_session_id")) {
+    run("ALTER TABLE ai_runs ADD COLUMN claude_session_id TEXT");
+  }
   run("CREATE INDEX IF NOT EXISTS idx_ai_threads_updated_at ON ai_threads(updated_at);");
   run("CREATE INDEX IF NOT EXISTS idx_ai_messages_thread_created ON ai_messages(thread_id, created_at);");
   run("CREATE INDEX IF NOT EXISTS idx_ai_references_thread ON ai_thread_references(thread_id);");
@@ -366,6 +373,7 @@ function updateThread(threadId, updates = {}) {
   const next = {
     title: updates.title === undefined ? current.title : String(updates.title || current.title),
     codex_thread_id: updates.codex_thread_id === undefined ? current.codex_thread_id : nullableString(updates.codex_thread_id),
+    claude_session_id: updates.claude_session_id === undefined ? current.claude_session_id : nullableString(updates.claude_session_id),
     primary_task_id: updates.primary_task_id === undefined ? current.primary_task_id : nullableString(updates.primary_task_id),
     change_id: updates.change_id === undefined ? current.change_id : nullableString(updates.change_id),
     thread_status: updates.thread_status === undefined
@@ -375,9 +383,9 @@ function updateThread(threadId, updates = {}) {
   };
   run(
     `UPDATE ai_threads
-     SET title = ?, codex_thread_id = ?, primary_task_id = ?, change_id = ?, thread_status = ?, updated_at = ?
+     SET title = ?, codex_thread_id = ?, claude_session_id = ?, primary_task_id = ?, change_id = ?, thread_status = ?, updated_at = ?
      WHERE thread_id = ?`,
-    [next.title, next.codex_thread_id, next.primary_task_id, next.change_id, next.thread_status, next.updated_at, threadId],
+    [next.title, next.codex_thread_id, next.claude_session_id, next.primary_task_id, next.change_id, next.thread_status, next.updated_at, threadId],
   );
   saveDb();
   return getThread(threadId);
@@ -570,16 +578,19 @@ function updateRun(runId, updates = {}) {
     : normalizeStatus(updates.run_status, RUN_STATUSES, current.run_status);
   const isTerminal = ["completed", "failed", "canceled"].includes(status);
   const codexId = updates.codex_thread_id === undefined ? current.codex_thread_id : nullableString(updates.codex_thread_id);
+  const claudeSessionId = updates.claude_session_id === undefined ? current.claude_session_id : nullableString(updates.claude_session_id);
   const errorCode = updates.error_code === undefined ? current.error_code : nullableString(updates.error_code);
   const errorMessage = updates.error_message === undefined ? current.error_message : nullableString(updates.error_message);
-  if (status === current.run_status && codexId === current.codex_thread_id && errorCode === current.error_code
+  if (status === current.run_status && codexId === current.codex_thread_id
+    && claudeSessionId === current.claude_session_id && errorCode === current.error_code
     && errorMessage === current.error_message && (!isTerminal || current.finished_at)) return current;
   run(
     `UPDATE ai_runs
-     SET codex_thread_id = ?, run_status = ?, finished_at = ?, error_code = ?, error_message = ?
+     SET codex_thread_id = ?, claude_session_id = ?, run_status = ?, finished_at = ?, error_code = ?, error_message = ?
      WHERE run_id = ?`,
     [
-      updates.codex_thread_id === undefined ? current.codex_thread_id : nullableString(updates.codex_thread_id),
+      codexId,
+      claudeSessionId,
       status,
       isTerminal ? (current.finished_at || nowIso()) : current.finished_at,
       updates.error_code === undefined ? current.error_code : nullableString(updates.error_code),

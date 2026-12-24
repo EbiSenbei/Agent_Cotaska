@@ -8,6 +8,7 @@ const aiService = require("./aiService");
 const settingsService = require("./settingsService");
 const appLogger = require("./appLogger");
 const aiChatReferences = require("./aiChatReferences");
+const claudeSessionContinuity = require("./claudeSessionContinuity");
 
 // Claude Codeの安定エイリアスを使い、特定スナップショットの廃止に追従しやすくする。
 const DEFAULT_CLAUDE_MODEL = "opus";
@@ -482,16 +483,48 @@ async function sendMessage(input = {}) {
     const sdk = await loadClaudeSdk();
     const sdkLoadedAt = Date.now();
     const pathToClaudeCodeExecutable = resolveClaudeExecutablePath();
-    const q = sdk.query({
-      prompt: referenceContext.images?.length ? require("./aiClipboardImages").claudeImageInput(prompt, referenceContext.images) : prompt,
-      options: {
-        cwd: workdir,
-        permissionMode,
-        model,
-        ...(execution.sdkEffort ? { effort: execution.sdkEffort } : {}),
-        maxTurns: Number(input.maxTurns || 20),
-        abortController,
-        ...(pathToClaudeCodeExecutable ? { pathToClaudeCodeExecutable } : {}),
+    const storedSessionId = thread.claude_session_id || null;
+    const threadMessages = aiService.listMessages(thread.thread_id);
+    const threadRuns = aiService.listRuns(thread.thread_id);
+    let threadRecovery = null;
+    const startQuery = (sessionId) => {
+      const sessionPrompt = claudeSessionContinuity.buildClaudePrompt(
+        claudeSessionContinuity.selectMessagesOutsideSession(threadMessages, threadRuns, sessionId),
+        prompt,
+        userMessage.message_id,
+      );
+      return sdk.query({
+        prompt: referenceContext.images?.length ? require("./aiClipboardImages").claudeImageInput(sessionPrompt, referenceContext.images) : sessionPrompt,
+        options: {
+          cwd: workdir,
+          permissionMode,
+          model,
+          ...(execution.sdkEffort ? { effort: execution.sdkEffort } : {}),
+          maxTurns: Number(input.maxTurns || 20),
+          abortController,
+          ...(sessionId ? { resume: sessionId } : {}),
+          ...(pathToClaudeCodeExecutable ? { pathToClaudeCodeExecutable } : {}),
+        },
+      });
+    };
+    const q = claudeSessionContinuity.streamClaudeSession({
+      sessionId: storedSessionId,
+      startQuery,
+      onSessionMissing: () => {
+        aiService.updateThread(thread.thread_id, { claude_session_id: null });
+        appLogger.logWarning("Claude session was missing; starting a replacement session", {
+          category: "aiChat",
+          request_id: requestId,
+          thread_id: thread.thread_id,
+          run_id: run.run_id,
+          stale_claude_session_id: storedSessionId,
+        });
+        threadRecovery = {
+          recovered: true,
+          reason: "missing_session",
+          previous_claude_session_id: storedSessionId,
+          notice: claudeSessionContinuity.RECOVERY_NOTICE,
+        };
       },
     });
 
@@ -514,6 +547,13 @@ async function sendMessage(input = {}) {
       });
       if (message.type === "system" && message.subtype === "init") {
         modelFromInit = message.model || null;
+        // 中断・失敗しても次の送信で続けられるよう、開始時点で保存する。
+        if (message.session_id) {
+          aiService.updateRun(run.run_id, { claude_session_id: message.session_id });
+          if (aiService.getThread(thread.thread_id)?.claude_session_id !== message.session_id) {
+            aiService.updateThread(thread.thread_id, { claude_session_id: message.session_id });
+          }
+        }
       } else if (message.type === "assistant") {
         const textPart = (message.message?.content || [])
           .filter((b) => b && b.type === "text")
@@ -580,6 +620,8 @@ async function sendMessage(input = {}) {
       auth_mode: authMode,
       model: modelFromInit || model,
       response_chars: finalResponse.length,
+      session_resumed: Boolean(storedSessionId) && !threadRecovery,
+      session_recovered: Boolean(threadRecovery),
       usage,
       timings_ms: {
         total: completedAt - startedAt,
@@ -597,6 +639,7 @@ async function sendMessage(input = {}) {
       items,
       usage,
       referenceContext,
+      threadRecovery,
     };
   } catch (err) {
     const message = err.message || String(err);
